@@ -1,0 +1,276 @@
+{
+  "split": "test",
+  "documents": 40,
+  "requested_documents": 40,
+  "failures": [],
+  "prompts": 101,
+  "alignable": 96,
+  "hits": {
+    "hybrid": 76,
+    "baseline": 19
+  },
+  "metrics": {
+    "baseline": {
+      "conditional_recall": 0.19791666666666666,
+      "unconditional_recall": 0.18811881188118812
+    },
+    "hybrid": {
+      "conditional_recall": 0.7916666666666666,
+      "unconditional_recall": 0.7524752475247525
+    }
+  },
+  "article_hashes": {
+    "4344344": "9a57a93debb42ea2bda2681abe5858c92a12ad23e3b1797e9a58ad4e87499cb9",
+    "5863418": "de381c71209f7f086ef62f47ad5466b1523d245830906301b5ce9ef8f2396bc7",
+    "4830045": "bcb6b9848b2ac098db81118ae7b9111b01dbccf6fabca19de957e9e87727d770",
+    "5599448": "1ec806daf3d136541dc5a330080f1d57f438d9351ea59551192a472109af9646",
+    "5702366": "4917944a04939776fb5016ddf958d92453a954b6c11d290f027ab8bbb3329381",
+    "5788508": "b6346f0129c00afaf251fe48100c9789ecb3ec85a162cf366d2fa889793c547a",
+    "5504551": "9bfc989e6c86a00213daa729121dd8d3f6d3d820ade0d080c6d69222a6a2b302",
+    "2784386": "b3e96eb2fbf2034054fb7dadb4f8f5ac1acd7edeef9105d3a0a48ca2caf93045",
+    "5799986": "89926c17650145b17bd1707a8c6b23e9b3fa31982dfacb79a2b9191eb006c2b4",
+    "5047648": "0656eb1fbbf87d786b9826f25c519002c08992b6ed13f82a0fd8744a5ee8cb6a",
+    "4824463": "1c6c361ddd7be7015a8690387b65909564df243344f927ca1d65ea2bdff221d4",
+    "3311713": "f27241303c37bd1ec941ddbacd35096f96f770839ffae291c92ab4416fce63c7",
+    "5426756": "f0d5bc2de4415750d2d8808b1eba4a478b4b8f751c43aa9c776568b0a2238af3",
+    "4674480": "79617130c7300df72cffe83233160a61253f553bcedef3ec6a8e94df80164601",
+    "4744955": "13abc7012929ac134231d938ae3d9ce8f3f55eb02188bf8ebee168aef6fa46ea",
+    "3021887": "510da968b32ad8a8e39996bdd4d0ae7f959a8727bd14027f3f55e9d638fc6bd5",
+    "5620095": "8483a547a1f66a5409c44b9b0d2584d95712ce319d5eb0896871643ad2117610",
+    "3571894": "94a686f15abe4861109cd8f07979ec42bde248b28df3123563e80ef2ab704ac4",
+    "2596788": "28e7e9314aa07f0d7cd09bf3a4a22e68d0547bceb34541780f79b1752ac3e023",
+    "3883373": "6992c18d96b4dc83606d84ddb3cc0320f3e2e1e65e11d9e2661f375d3e99d51d",
+    "4175229": "cd04bed8303b5c85b2a8f1a6bd747ec550ce3dc1cd71b4a72bd1304a01dc4416",
+    "4260664": "c239c56b6c84dd5b4aace451a7c020c6e626b1bfe87e45d5f07d629aac2bfc9c",
+    "1713239": "ee70bd3e8742da3c7300e3e037b6e4e649d70dc6ccd796f9057241decebd160c",
+    "4401879": "8d52b8dcb31f3841445188291cc7b2f49b7b867acf64bcccb14d258126230fe6",
+    "2361948": "a43e5dab2ae0db3c43bed843b461229eb6b0db3b1d5b5dc7e35e0756c370a2e5",
+    "2607225": "fe39c681723d084710ac2d3d7d22ef6730e2dfc7a46244ff641beb7bef1980e7",
+    "3504074": "6446d2c56f007f5928232a612df89b5a823e91bb104f5485bd5f71a36738cbab",
+    "5633094": "82705c58e407fc8d7adebbebbb122fbfd082d4fd4cdaab691c4e528588522707",
+    "3733287": "f8cdd02c70e5104a35b4be7bf10cf8938852d2ff98de010825bc4b6c78894074",
+    "3329820": "9510e8f8dc9d8df74f95cc123f9dd7d3dcf38291df2e86654cd50a594aa331e6",
+    "3034877": "0f4d331a1fab36ec1928c6aef003f246a1cde444cdfb81f8dad336dca8119adc",
+    "1693558": "f50ded2dda25ee446b5e83276aac3b1b5c99178e1b75a157e29d1d8b027e4ca3",
+    "5467351": "4c6d77172ca8c6e479c77e1ec7a2e2c08f0159606068f90a47d938ddc5dfc7c7",
+    "4202567": "277a6ca25c8af92b6ea6600b670604421ff9d06dc29b960fc627e9b4c28f7c68",
+    "4639584": "854cf3180482c1143047fc2cb0bcd20a680df7cfa637e85cecc2b3bfb280da07",
+    "5840469": "930e9e76227f6e8d3feddbe34c9f86212c4b8799282413cf388c6e5beacfa4f6",
+    "3266479": "f2f23caeb2e88794e986719adcbd7f5a0bd0004ee90b7fffc7f8300dcc246aaf",
+    "3172326": "bb9e1fd2835b4519550049a9451098e57d6b00a0224e70484d1e3fd3299beed8",
+    "3850342": "485b8a02a5b471011761a728301002c0e2088d5bd2b10c685fb995f6975f62ba",
+    "3775615": "cb90487ed0271f5776883812677e38525b3ef82de5390fddecdf5c13d575e72d"
+  },
+  "by_document": {
+    "4344344": {
+      "prompts": 2,
+      "alignable": 2,
+      "hybrid": 2
+    },
+    "5863418": {
+      "prompts": 2,
+      "alignable": 2,
+      "baseline": 2,
+      "hybrid": 2
+    },
+    "4830045": {
+      "prompts": 2,
+      "alignable": 1,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "5599448": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 3
+    },
+    "5702366": {
+      "prompts": 3,
+      "alignable": 3,
+      "hybrid": 1
+    },
+    "5788508": {
+      "prompts": 1
+    },
+    "5504551": {
+      "prompts": 1,
+      "alignable": 1,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "2784386": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "5799986": {
+      "prompts": 2
+    },
+    "5047648": {
+      "prompts": 2,
+      "alignable": 2,
+      "hybrid": 2
+    },
+    "4824463": {
+      "prompts": 3,
+      "alignable": 2,
+      "hybrid": 1
+    },
+    "3311713": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 4
+    },
+    "5426756": {
+      "prompts": 1,
+      "alignable": 1
+    },
+    "4674480": {
+      "prompts": 5,
+      "alignable": 5,
+      "hybrid": 1
+    },
+    "4744955": {
+      "prompts": 5,
+      "alignable": 5,
+      "baseline": 2,
+      "hybrid": 4
+    },
+    "3021887": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 4
+    },
+    "5620095": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 4
+    },
+    "3571894": {
+      "prompts": 6,
+      "alignable": 6,
+      "hybrid": 6
+    },
+    "2596788": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "3883373": {
+      "prompts": 3,
+      "alignable": 3,
+      "hybrid": 3
+    },
+    "4175229": {
+      "prompts": 3,
+      "alignable": 3,
+      "baseline": 3,
+      "hybrid": 3
+    },
+    "4260664": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "1713239": {
+      "prompts": 1,
+      "alignable": 1,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "4401879": {
+      "prompts": 2,
+      "alignable": 2,
+      "baseline": 2,
+      "hybrid": 1
+    },
+    "2361948": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 3
+    },
+    "2607225": {
+      "prompts": 2,
+      "alignable": 2,
+      "hybrid": 1
+    },
+    "3504074": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "5633094": {
+      "prompts": 1,
+      "alignable": 1,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "3733287": {
+      "prompts": 1,
+      "alignable": 1
+    },
+    "3329820": {
+      "prompts": 7,
+      "alignable": 7,
+      "hybrid": 3
+    },
+    "3034877": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "1693558": {
+      "prompts": 3,
+      "alignable": 3,
+      "hybrid": 2
+    },
+    "5467351": {
+      "prompts": 1,
+      "alignable": 1,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "4202567": {
+      "prompts": 2,
+      "alignable": 2,
+      "baseline": 1,
+      "hybrid": 1
+    },
+    "4639584": {
+      "prompts": 4,
+      "alignable": 4,
+      "baseline": 1,
+      "hybrid": 4
+    },
+    "5840469": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    },
+    "3266479": {
+      "prompts": 4,
+      "alignable": 4,
+      "hybrid": 4
+    },
+    "3172326": {
+      "prompts": 3,
+      "alignable": 3,
+      "hybrid": 3,
+      "baseline": 2
+    },
+    "3850342": {
+      "prompts": 2,
+      "alignable": 2,
+      "baseline": 1,
+      "hybrid": 2
+    },
+    "3775615": {
+      "prompts": 1,
+      "alignable": 1,
+      "hybrid": 1
+    }
+  },
+  "seconds": 0.5940000000118744,
+  "upstream_commit": "a661e8c14f973398380c8865cf2f27a535aaaf6d",
+  "budget": "8 excerpts, <=750 characters; exact normalized span match; at least one approved nonabstract annotation per prompt"
+}

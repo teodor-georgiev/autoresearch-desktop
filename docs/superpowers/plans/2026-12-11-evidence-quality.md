@@ -1,0 +1,4 @@
+# Evidence quality benchmark
+Goal: improve retrieval of independently annotated evidence in full-text research, without increasing the 8 excerpts x 750 character budget.
+Dataset: Evidence Inference pinned upstream commit, clinician-verified nonabstract spans; 40 sampled official validation and 40 test articles, document-disjoint. Freeze sample before scoring. No annotation text used for retrieval. Exclude unalignable spans from conditional recall but report coverage and unconditional recall. Select on validation only, then evaluate held-out test once. Compare current section heuristic, query-based BM25 and hybrid diversity. No LLM inference or paid API required. Preserve actual study identity and source locations. Do not equate retrieval recall with semantic extraction accuracy.
+Fix stale browser selector from previous regression, run relevant regression and record receipts. Keep full-text sources local; commit only scripts, aggregate metrics and manifests.

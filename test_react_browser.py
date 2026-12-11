@@ -49,7 +49,7 @@ class ReactBrowser(unittest.TestCase):
        with page.expect_download() as dl:page.get_by_role("button",name="Export PDF").click()
        dl.value.save_as(root/"paper.pdf");assert (root/"paper.pdf").read_bytes().startswith(b"%PDF-")
        open_workspace_tool(page,"Research library")
-       page.locator(".content select").first.select_option("MAE")
+       page.locator(".content select").filter(has=page.get_by_role("option",name="MAE",exact=True)).select_option(label="MAE")
        page.get_by_role("button",name="Add equation").click()
        page.get_by_role("button",name="Preview",exact=True).click()
        page.get_by_role("img",name="Asset preview").wait_for()

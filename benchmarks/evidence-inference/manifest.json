@@ -1,0 +1,16 @@
+{
+  "source": "https://github.com/jayded/evidence-inference",
+  "revision": "a661e8c14f973398380c8865cf2f27a535aaaf6d",
+  "data_hashes": {
+    "annotations_merged.csv": "a5dd1a3583e5105a0f77d3e1c695008879859425c9a93dfbc07054ef462e0255",
+    "prompts_merged.csv": "0d70d9e1e78d113fdbbd4919310eab7768d6a328368f7d8f9d5a3b48f99c25d3",
+    "validation_article_ids.txt": "98a397d26cf97c8df7a847c5faae18a2747d0c3e7c324381efa31b3dc2ee1069",
+    "test_article_ids.txt": "4fe6c633ba8f077a68a8feea48d4408c1749175e1c46f2b77d96727d291ef9d8"
+  },
+  "source_data": "Download locally; raw articles and annotations not republished",
+  "selection": "40 eligible articles from each official split; SHA256 quality-v1:PMCID order",
+  "scope": "clinical trials; human-annotated passage recovery, not semantic extraction or clinical conclusions",
+  "budget": "maximum eight 750-character excerpts per article",
+  "runtime_host": "Windows desktop",
+  "test_consumed": true
+}

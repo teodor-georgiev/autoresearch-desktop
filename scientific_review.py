@@ -8,6 +8,7 @@ from literature_agent import norm
 from academic_suite import required
 from discovery import query_text
 from provider_chat import build_request,send
+from evidence_retrieval import Index,terms
 BASE="https://www.ebi.ac.uk/europepmc/webservices/rest/"
 NCBI="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 MAX_PAPERS=3
@@ -101,7 +102,7 @@ def open_article(row,prefer_ncbi=False,on_fallback=None):
  if not paragraphs:raise Unavailable("No usable body paragraphs")
  # Keep original XML in local project storage. All extracted excerpts retain location and hash.
  return {"doi":doi,"pmcid":pmcid,"title":row["title"],"authors":row["authors"],"year":row["year"],"license":licenses[0],"url":url,"sha256":sha(raw),"paragraphs":paragraphs,"retrieved_at":time.time(),"repository":"NCBI" if url.startswith(NCBI) else "Europe PMC","fallback_reason":fallback_reason},raw
-def excerpt_pool(articles):
+def excerpt_pool(articles,query=None):
  out=[]
  for a in articles:
   # Select across sections rather than simply first N paragraphs.
@@ -117,9 +118,10 @@ def excerpt_pool(articles):
    if len(group)>1:
     pattern=(r"\b(sample size|participants|patients|respondents|recruited|enrolled|n\s*=)\b" if k==0 else r"\b(results?|outcome|confidence interval|significant|effect)\b" if k==1 else r"\b(limitations?|bias|caution|generalizability|generalisation)\b" if k==2 else r"\b(objective|purpose|aim|question)\b")
     picks.append(max(group[1:],key=lambda x:len(re.findall(pattern,x["text"],re.I))))
+  if query and terms(query):picks=Index(a["paragraphs"]).select(query,"hybrid",MAX_PARAGRAPHS)
   for x in picks[:MAX_PARAGRAPHS]:
    text=x["text"][:MAX_TEXT]
-   out.append({"id":"E"+str(len(out)+1),"doi":a["doi"],"title":a["title"],"authors":a["authors"],"year":a["year"],"pmcid":a["pmcid"],"license":a["license"],"section":x["section"],"paragraph":x["paragraph"],"text":text,"sha256":a["sha256"],"truncated":x["truncated"] or len(x["text"])>MAX_TEXT})
+   out.append({"id":"E"+str(len(out)+1),"doi":a["doi"],"title":a["title"],"authors":a["authors"],"year":a["year"],"pmcid":a["pmcid"],"license":a["license"],"section":x["section"],"paragraph":x["paragraph"],"offset":x.get("offset",0),"text":text,"sha256":a["sha256"],"truncated":x["truncated"] or len(x["text"])>MAX_TEXT})
  return out
 def load_json(raw):
  if not isinstance(raw,str) or len(raw)>50000:raise ValueError("Invalid response size")
@@ -242,7 +244,7 @@ class ScientificReview:
      a["paragraphs"]=a["paragraphs"][:2000]
      r["articles"].append(a);r["attempts"].append({"doi":row["doi"],"status":"acquired","pmcid":a["pmcid"],"sha256":a["sha256"],"repository":a["repository"],"fallback_reason":a["fallback_reason"]})
    if len(r["attempts"])>=len(r["candidates"]) or len(r["articles"])>=MAX_PAPERS:
-    r["evidence"]=excerpt_pool(r["articles"]);r["state"]="evidence_ready" if r["evidence"] else "no_fulltext"
+    r["evidence"]=excerpt_pool(r["articles"],r["query"]);r["state"]="evidence_ready" if r["evidence"] else "no_fulltext"
    return self.save(p,r)
   finally:self.lock.release()
  def evidence_integrity(self,p,r):
@@ -322,7 +324,7 @@ class ScientificReview:
     if x["kind"]=="gaps":lines.append("Proposed search: "+x["query"])
   lines.append("## Evidence ledger")
   for e in refs.values():
-   if e["id"] in used:lines.append(f'[{e["id"]}] {e["authors"]} ({e["year"]}). {e["title"]}. https://doi.org/{e["doi"]}. {e["pmcid"]}; section {e["section"]}, body paragraph {e["paragraph"]}; {e["license"]}.')
+   if e["id"] in used:lines.append(f'[{e["id"]}] {e["authors"]} ({e["year"]}). {e["title"]}. https://doi.org/{e["doi"]}. {e["pmcid"]}; section {e["section"]}, body paragraph {e["paragraph"]}, character offset {e.get("offset",0)}; {e["license"]}.')
   lines.append("## Review disposition")
   lines.append(str(len(accepted))+" of "+str(len(items))+" items judged supported by the second model. Other items were withheld; inspect the saved review before using this draft.")
   return {"name":"scientific-chapter-"+q[:8]+".md","text":"\n\n".join(lines),"supported":len(accepted),"total":len(items)}

@@ -1,0 +1,5 @@
+{
+  "selected": "hybrid",
+  "reason": "Validation recall tied with BM25; reserve methods, results and discussion evidence",
+  "confirmation": "baseline vs hybrid only"
+}

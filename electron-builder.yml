@@ -53,6 +53,7 @@ extraResources:
       - academic_suite.py
       - literature_agent.py
       - scientific_review.py
+      - evidence_retrieval.py
       - provider_chat.py
       - provider_stream.py
       - connections.py
