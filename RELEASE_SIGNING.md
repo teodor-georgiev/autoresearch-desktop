@@ -17,3 +17,7 @@ References:
 https://v2.tauri.app/distribute/sign/windows/
 https://v2.tauri.app/distribute/sign/macos/
 https://v2.tauri.app/plugin/updater/
+
+## Disposable-key interoperability test
+
+Run `python tools/updater-signature-test/exercise.py` with Node, Cargo and Python installed. Uses the pinned official Tauri CLI 2.13.0 to generate disposable password-protected test keys and sign a synthetic artifact with --app-version. The separate pinned Minisign verifier checks the artifact and signed version, rejects a wrong key, tampered payload, tampered version, wrong announced version and absent signature. Test keys live only in a temporary directory, never in the app, git or CI logs. The CI test uses no signing secrets. This is a compatibility harness, not a production updater installation or a substitute for the official updater plugin. Production builds remain unsigned until authorized key provisioning, native plugin integration with requireSignedVersion and safe installation/restart policy are independently verified.

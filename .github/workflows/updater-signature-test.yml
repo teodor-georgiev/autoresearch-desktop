@@ -1,0 +1,25 @@
+name: Offline updater signature compatibility
+on:
+  push:
+    branches: [feature/tauri-webview2]
+    paths:
+      - 'tools/updater-signature-test/**'
+      - '.github/workflows/updater-signature-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/updater-signature-test/exercise.py
