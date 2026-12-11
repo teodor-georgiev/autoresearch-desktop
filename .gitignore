@@ -29,3 +29,8 @@ src-tauri/stage/
 src-tauri/target/
 src-tauri/gen/
 tauri-build-probe/
+tauri-verified.zip
+tauri-verified-artifact/
+installed-tauri-preview/
+installed-tauri-smoke-workspace/
+ide-preview/

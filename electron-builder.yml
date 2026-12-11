@@ -54,6 +54,10 @@ extraResources:
       - task_control.py
       - research_archive.py
       - research_live.py
+      - research_ide.py
+      - ide_agent.py
+      - sandbox_runner.py
+      - pdf_page.py
       - pdf_preview.py
       - kaggle_intake.py
       - kaggle_worker.py

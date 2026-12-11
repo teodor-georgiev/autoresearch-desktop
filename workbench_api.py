@@ -11,12 +11,15 @@ from task_control import TaskControl
 from research_archive import ResearchArchive
 from kaggle_intake import KaggleIntake
 from research_live import ResearchLive
+from research_ide import ResearchIDE
+from sandbox_runner import SandboxRunner
+from ide_agent import IDEAgent
 from provider_chat import efforts
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -60,6 +63,32 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="ide.plans":return self.ide_agent.list(p)
+  if op=="ide.plan":
+   if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
+   try:
+    with self.lock:keys=dict(self.keys)
+    return self.ide_agent.propose(p,b["role"],b["text"],b.get("confirmed"),keys)
+   finally:self.busy.release()
+  if op=="ide.apply":return self.ide_agent.apply(p,b["id"],b.get("confirmed"))
+  if op=="ide.list":return self.ide.list(p)
+  if op=="ide.read":return self.ide.read(p,b["id"],b.get("revision"))
+  if op=="ide.save":return self.ide.save(p,b["name"],b["kind"],b["body"],b.get("id"),b.get("parent"))
+  if op=="ide.from_message":return self.ide.from_message(p,b["message"],b["name"],b["kind"])
+  if op=="ide.csv":return self.ide.profile_csv(p,b["id"],b.get("revision"))
+  if op=="ide.pdf_page":return self.ide.page(p,b["attachment"],b["page"])
+  if op=="ide.page_note":return self.ide.note_page(p,b["attachment"],b["page"],b["text"])
+  if op=="ide.citations":return self.ide.citations(p)
+  if op=="ide.citation.add":return self.ide.add_citation(p,b)
+  if op=="ide.doi":return self.ide.doi(p,b["doi"],b.get("confirmed"))
+  if op=="ide.bibliography":return self.ide.bibliography(p,b["style"])
+  if op=="ide.arxiv":return self.ide.arxiv(p,b["identifier"],b.get("confirmed"))
+  if op=="ide.repositories":return self.ide.repositories(p)
+  if op=="ide.github":return self.ide.github(p,b["repo"],b.get("confirmed"))
+  if op=="ide.github_file":return self.ide.github_file(p,b["repo"],b["commit"],b["path"],b.get("confirmed"))
+  if op=="sandbox.status":return self.sandbox.status()
+  if op=="sandbox.list":return self.sandbox.list(p)
+  if op=="sandbox.run":return self.sandbox.run(p,b["id"],b["revision"],b.get("confirmed"))
   if op=="research.activity":return self.live.activity(p,b.get("after"))
   if op=="agents.list":return self.live.profiles(p)
   if op=="agents.save":return self.live.save_profile(p,b["role"],b["provider"],b["model"],b.get("effort","default"))
