@@ -1,5 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod update_signature;
 use fs2::FileExt;
+// Build-time public trust anchor only; runtime environment cannot change it.
+const UPDATE_KEY: Option<&str> = option_env!("AUTORESEARCH_UPDATER_PUBLIC_KEY");
 use serde::Deserialize;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -65,6 +68,7 @@ fn start(
         .env("MPLBACKEND", "Agg")
         .env("AUTORESEARCH_APP_VERSION", env!("CARGO_PKG_VERSION"))
         .env("AUTORESEARCH_NATIVE", "tauri")
+        .env_remove("AUTORESEARCH_UPDATER_VERIFIER")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(if env::var("AUTORESEARCH_SMOKE").as_deref() == Ok("1") {
@@ -72,6 +76,9 @@ fn start(
         } else {
             Stdio::null()
         });
+    if UPDATE_KEY.is_some_and(|key| !key.trim().is_empty()) {
+        cmd.env("AUTORESEARCH_UPDATER_VERIFIER", env::current_exe()?);
+    }
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     let mut child = Backend(cmd.spawn()?);
@@ -132,6 +139,17 @@ fn default_data_root() -> PathBuf {
     }
 }
 fn main() {
+    let args: Vec<_> = env::args_os().collect();
+    if args.get(1).is_some_and(|v| v == "--verify-update") {
+        let valid = args.len() == 5
+            && UPDATE_KEY.is_some_and(|key| {
+                args[4].to_str().is_some_and(|version| {
+                    update_signature::verify(key, Path::new(&args[2]), Path::new(&args[3]), version)
+                        .is_ok()
+                })
+            });
+        std::process::exit(if valid { 0 } else { 1 });
+    }
     let app=tauri::Builder::default().setup(|app|{
   let home=user_home();
   let workspace=env::var_os("AUTORESEARCH_WORKSPACE").map(PathBuf::from).unwrap_or_else(||default_data_root().join("workspace"));

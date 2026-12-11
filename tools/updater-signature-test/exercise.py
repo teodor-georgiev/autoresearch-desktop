@@ -15,7 +15,7 @@ def main():
  # Temporary keys only; signer stdout/stderr suppressed to avoid key material in logs.
  with tempfile.TemporaryDirectory(prefix="ar-signature-fixture-") as d:
   root=Path(d);key=root/"fixture.key";other=root/"other.key";payload=root/"fixture.bin"
-  payload.write_bytes(b"AutoResearch disposable signing test payload")
+  payload.write_bytes(b"AutoResearch disposable signing test payload" * 32768) # exercises multiple streaming verification chunks
   cli=[npx,"--yes","@tauri-apps/cli@2.13.0","signer"]
   for k in (key,other):require([*cli,"generate","--ci","--password","fixture-only","--write-keys",k],env)
   require([*cli,"sign","--private-key-path",key,"--password","fixture-only","--app-version","0.1.2",payload],env)
