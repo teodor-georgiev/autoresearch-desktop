@@ -6,13 +6,39 @@ files:
   - electron.cjs
   - desktop-dist/**
   - package.json
+  - '!node_modules/**'
+electronLanguages:
+  - en-US
+  - en-GB
+  - de
+  - bg
 extraResources:
+  - from: assets/app.ico
+    to: app.ico
   - from: bundled-runtime
     to: runtime
     filter:
       - '**/*'
       - '!**/__pycache__/**'
       - '!**/*.pyc'
+      - '!include/**'
+      - '!libs/**'
+      - '!tcl/**'
+      - '!Scripts/**'
+      - '!Lib/idlelib/**'
+      - '!Lib/tkinter/**'
+      - '!Lib/turtledemo/**'
+      - '!Lib/ensurepip/**'
+      - '!Lib/venv/**'
+      - '!Lib/site-packages/pip/**'
+      - '!Lib/site-packages/bin/**'
+      - '!**/tests/**'
+      - '!**/test/**'
+      - '!DLLs/tcl86t.dll'
+      - '!DLLs/tk86t.dll'
+      - '!DLLs/_tkinter.pyd'
+      - '!DLLs/_test*.pyd'
+      - '!DLLs/_ctypes_test.pyd'
   - from: .
     to: backend
     filter:
@@ -32,8 +58,12 @@ extraResources:
 win:
   target:
     - nsis
+  icon: assets/app.ico
   signAndEditExecutable: false
 nsis:
+  installerIcon: assets/app.ico
+  uninstallerIcon: assets/app.ico
+  installerHeaderIcon: assets/app.ico
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

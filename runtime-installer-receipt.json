@@ -1,0 +1,14 @@
+﻿{
+    "engine_environment_separate":  true,
+    "file":  "AutoResearch-Workbench-0.1.0-Setup.exe",
+    "unsigned":  true,
+    "runtime":  "3.12.10",
+    "packaged_smoke":  {
+                           "ready":  true,
+                           "packaged":  true,
+                           "bundled":  true
+                       },
+    "bytes":  160360601,
+    "system_python_path_excluded":  true,
+    "sha256":  "E4211078BD09B4810134171A1739ECF020E83A9C921470A4E374B06D1B7F14FE"
+}

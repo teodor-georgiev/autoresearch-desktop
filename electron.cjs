@@ -14,7 +14,8 @@ async function boot(){
  supervisor.on('unexpectedExit',()=>{if(process.env.AUTORESEARCH_SMOKE==='1'){app.exit(1);return;}dialog.showErrorBox('Workbench backend stopped','The local service exited. Reopen Workbench to reconnect. Research workers are not automatically restarted.');app.quit();});
  const info=await supervisor.start();
  const origin='http://127.0.0.1:'+info.port;
- const win=new BrowserWindow({width:1440,height:940,minWidth:900,minHeight:600,backgroundColor:'#101217',webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,partition:'autoresearch-session'}});
+ const icon=app.isPackaged?path.join(process.resourcesPath,'app.ico'):path.join(__dirname,'assets','app.ico');
+ const win=new BrowserWindow({icon,width:1440,height:940,minWidth:900,minHeight:600,backgroundColor:'#101217',webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,partition:'autoresearch-session'}});
  win.webContents.session.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
  win.webContents.session.setPermissionCheckHandler(()=>false);
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));

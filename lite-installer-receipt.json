@@ -1,0 +1,9 @@
+﻿{
+    "native_startup_runs":  10,
+    "bytes":  142058088,
+    "tests_passed":  35,
+    "sha256":  "A1AD3D5A889E070DF8B5436909409F03444159D2600E935CF025600C7FCA4AF2",
+    "bundled_runtime":  true,
+    "unsigned":  true,
+    "file":  "AutoResearch-Workbench-0.1.0-Setup.exe"
+}

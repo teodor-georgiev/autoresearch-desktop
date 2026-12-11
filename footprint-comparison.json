@@ -1,0 +1,16 @@
+﻿{
+  "release-runtime": {
+    "installer_bytes": 160360601,
+    "installed_bytes": 532539502,
+    "runtime_bytes": 148922467,
+    "locales_bytes": 51194848,
+    "asar_bytes": 8269842
+  },
+  "release-lite": {
+    "installer_bytes": 142058088,
+    "installed_bytes": 452995027,
+    "runtime_bytes": 125611184,
+    "locales_bytes": 3095304,
+    "asar_bytes": 7667
+  }
+}
