@@ -62,6 +62,16 @@ class Workbench:
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
+  if op in ("layout.get","layout.set","init"):
+   with self.ws.db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+    if op=="layout.set":
+     layout=b.get("layout")
+     if not isinstance(layout,dict) or set(layout)!={"left","right","navOpen","contextOpen"} or type(layout["left"]) is not int or not 176<=layout["left"]<=360 or type(layout["right"]) is not int or not 200<=layout["right"]<=480 or type(layout["navOpen"]) is not bool or type(layout["contextOpen"]) is not bool:raise ValueError("Invalid workspace layout")
+     c.execute("INSERT INTO app_preferences VALUES('layout',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(json.dumps(layout),))
+    r=c.execute("SELECT value FROM app_preferences WHERE key='layout'").fetchone()
+   layout=json.loads(r[0]) if r else {"left":220,"right":260,"navOpen":True,"contextOpen":True}
+   if op!="init":return layout
   if op in ("appearance.get","appearance.set","init"):
    with self.ws.db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
@@ -72,7 +82,7 @@ class Workbench:
     r=c.execute("SELECT value FROM app_preferences WHERE key='theme'").fetchone()
    theme=r[0] if r else "system"
    if op!="init":return {"theme":theme}
-   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme}
+   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme,"layout":layout}
   if op=="project.create":return {"id":self.ws.create_project(b["name"])}
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
