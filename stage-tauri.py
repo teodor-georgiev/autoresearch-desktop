@@ -14,9 +14,10 @@ def skip(rel):
 for p in runtime.rglob("*") if os.name=="nt" else []:
  if p.is_file() and not skip(p.relative_to(runtime)):
   out=stage/"runtime"/p.relative_to(runtime);out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,out)
-names="desktop_bridge.py workbench_server.py workbench_api.py workspace.py console_data.py paper_store.py paper_export.py provider_chat.py provider_stream.py connections.py discovery.py task_control.py research_archive.py research_live.py research_ide.py thesis_context.py thesis_retrieval.py thesis_scan.py ide_agent.py sandbox_runner.py pdf_page.py pdf_preview.py kaggle_intake.py kaggle_worker.py native_batch.py requirements.txt".split()
+names="desktop_bridge.py workbench_server.py workbench_api.py workspace.py console_data.py paper_store.py paper_export.py provider_chat.py provider_stream.py connections.py discovery.py updates.py task_control.py research_archive.py research_live.py research_ide.py thesis_context.py thesis_retrieval.py thesis_scan.py ide_agent.py sandbox_runner.py pdf_page.py pdf_preview.py kaggle_intake.py kaggle_worker.py native_batch.py requirements.txt".split()
 (stage/"backend").mkdir(parents=True,exist_ok=True)
 for name in names:shutil.copy2(root/name,stage/"backend"/name)
+(stage/"backend/app-version.json").write_text(json.dumps({"version":json.loads((root/"src-tauri/tauri.conf.json").read_text(encoding="utf-8-sig"))["version"]}),encoding="utf-8")
 shutil.copytree(root/"web-react",stage/"backend/web-react")
 if os.name=="nt":assert (stage/"runtime/LICENSE.txt").exists()
 else:

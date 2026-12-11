@@ -18,11 +18,12 @@ from thesis_context import ThesisContext
 from provider_chat import efforts
 import connections
 from discovery import Discovery
+from updates import Updates
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -64,6 +65,15 @@ class Workbench:
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
+  if op=="updates.status":return self.updates.status()
+  if op=="updates.check":return self.updates.check(b.get("automatic",False))
+  if op=="updates.configure":return self.updates.configure(b.get("enabled"))
+  if op=="updates.download":return self.updates.download(b.get("confirmed"),b.get("version"),b.get("sha256"))
+  if op=="updates.open":return self.updates.open_releases(b.get("confirmed"))
+  if op=="settings.streaming":
+   enabled=b.get("enabled")
+   if type(enabled) is not bool:raise ValueError("Invalid streaming preference")
+   self.updates.write("streaming",enabled);return {"enabled":enabled}
   if op in ("language.get","language.set","init"):
    with self.ws.db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
@@ -94,7 +104,7 @@ class Workbench:
     r=c.execute("SELECT value FROM app_preferences WHERE key='theme'").fetchone()
    theme=r[0] if r else "system"
    if op!="init":return {"theme":theme}
-   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme,"layout":layout,"language":language}
+   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme,"layout":layout,"language":language,"streaming":self.updates.read("streaming",True),"update":self.updates.status()}
   if op=="project.create":return {"id":self.ws.create_project(b["name"])}
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}

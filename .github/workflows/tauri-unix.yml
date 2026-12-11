@@ -61,7 +61,7 @@ jobs:
           npm ci
           npm run build
           python stage-tauri.py
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery test_thesis_retrieval
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery test_thesis_retrieval test_updates test_settings_browser
       - name: Build native package
         run: npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
       - name: Linux installed startup
