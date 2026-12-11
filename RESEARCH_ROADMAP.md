@@ -25,3 +25,18 @@ A single project-centric research application that converts an objective into a 
 | P2 | Shell footprint and installer polish | Only after core research milestones; measure actual CPU/RAM/startup/installer differences, preserve features. |
 
 Work cycles must recover state, prioritize by measured research value and compute, implement, test, record evidence, then select the next hypothesis. Do not equate implementation with winning a competition or demonstrated scientific uplift. No automatic rule acceptance, credential export, unverified model promotion or external submission.
+
+## Unified live research workspace (next product milestone)
+
+Priority order: goal control and evidence first; agent collaboration and provider controls second; further visual polish last. Retain the existing native director rather than introducing a competing queue.
+
+| Priority | Feature | Acceptance |
+|---|---|---|
+| P0 | Live chat activity | Stream project-scoped public lifecycle events (planning, queued, executing, validating, checkpointed, blocked, completed), elapsed time, verified metrics and linked artifact IDs; reconnect from persisted event cursor without losing or duplicating events. Do not expose private model reasoning. |
+| P0 | Long-running goal panel | Show persistent objective, metric, baseline, resource/time/call budget, remaining budget, current task, last checkpoint, and exact terminal reason. Start/pause/resume/stop through the canonical coordinator, with restart and duplicate-admission tests. |
+| P0 | Data and document context | Drag/drop and large local dataset references, hashes/version and split provenance; explicit per-request context selection, bounded PDF/text extraction, no automatic private data upload to providers. |
+| P1 | Provider/model capability profiles | Persist per-project default model, provider and supported reasoning effort; validate settings against provider/model capabilities, distinguish unsupported options and free/paid limits, verify request shape with mocked transports; never silently upgrade to a paid model. |
+| P1 | Multi-agent research team | Director, literature/data researcher, experiment designer, implementation worker, evaluator and report writer as logical roles; 2–4 non-overlapping lanes by default; typed proposals, durable task ownership, independent metric validation and resource arbitration. Role is not evidence that an agent is currently running. |
+| P1 | Shared project memory | Evidence-linked hypothesis ledger, failed experiment deduplication, checkpoint references, model comparisons and artifact provenance; restore project context after app restart. |
+
+Current gap: resident worker has a finite fixed research goal, durable intent/admission/result receipts, resource gates and advisor-driven proposals, but arbitrary project-specific long-running goals and multi-role execution are not yet exposed by the UI. Current chat accepts model IDs but has no provider-specific reasoning effort controls. This section is a specification, not a claim of completed implementation.
