@@ -1,0 +1,30 @@
+name: Publish explicitly requested verified release
+on:
+  push:
+    branches: [feature/tauri-webview2]
+    paths:
+      - release-request.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verified-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Promote verified native packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python release_pipeline.py publish
