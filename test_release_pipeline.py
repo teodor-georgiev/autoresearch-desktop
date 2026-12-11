@@ -1,7 +1,12 @@
 import json,tempfile,unittest
 from pathlib import Path
-from release_pipeline import collect,sha256,ver,ROOT
+from release_pipeline import collect,sha256,ver,ROOT,select_release_run
 class ReleasePipelineTests(unittest.TestCase):
+ def test_isolated_release_selection(self):
+  sha="a"*40;ref="release/v"+ver()
+  runs=[{"headSha":sha,"headBranch":"feature/tauri-webview2","databaseId":1},{"headSha":"b"*40,"headBranch":ref,"databaseId":2},{"headSha":sha,"headBranch":ref,"databaseId":3}]
+  self.assertEqual(select_release_run(runs,sha,ref)["databaseId"],3)
+  self.assertIsNone(select_release_run(runs[:2],sha,ref))
  def test_version_consistency(self):
   v=ver()
   self.assertEqual(json.loads((ROOT/"package.json").read_text(encoding="utf-8-sig"))["version"],v)

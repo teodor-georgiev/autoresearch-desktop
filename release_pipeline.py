@@ -48,14 +48,16 @@ def collect(folder,system,commit,version,out):
  shutil.copy2(p,dest)
  (out/f"{system}-build-receipt.json").write_text(json.dumps(proof,indent=2))
  return dest
+def select_release_run(runs,commit,ref):
+ return next((r for r in runs if r["headSha"]==commit and r.get("headBranch")==ref),None)
 def find_run(workflow,commit):
- runs=gh("run","list","--workflow",workflow,"--commit",commit,"--event","push","--limit","10","--json","databaseId,headSha,status,conclusion",json_result=True)
- return next((r for r in runs if r["headSha"]==commit),None)
+ runs=gh("run","list","--workflow",workflow,"--commit",commit,"--event","push","--limit","30","--json","databaseId,headSha,headBranch,status,conclusion",json_result=True)
+ return select_release_run(runs,commit,"release/v"+ver())
 def publish():
  commit=os.environ["GITHUB_SHA"];version=ver();tag="v"+version
  request=json.loads((ROOT/"release-request.json").read_text())
  if request!={"version":version} or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version) or not re.fullmatch(r"[a-f0-9]{40}",commit):raise ValueError("Invalid explicit release request")
- if os.environ.get("GITHUB_REPOSITORY")!=REPO or os.environ.get("GITHUB_REF")!="refs/heads/feature/tauri-webview2":raise ValueError("Wrong release repository/branch")
+ if os.environ.get("GITHUB_REPOSITORY")!=REPO or os.environ.get("GITHUB_REF")!="refs/tags/release/"+tag:raise ValueError("Wrong release repository/branch")
  deadline=time.monotonic()+42*60
  while True:
   w=find_run("tauri-windows.yml",commit);u=find_run("tauri-unix.yml",commit)
@@ -85,6 +87,8 @@ def publish():
  notes+=("macOS native check passed. " if len(platforms)==3 else "macOS omitted: native check did not pass. ")
  notes+="Unix requires Python 3.12 and the provided setup script. Packages are not publisher-signed; no automatic installation. SHA-256 checksums and startup receipts included."
  # Publish from a draft only after remote asset verification; never replace an existing release.
+ releases=gh("release","list","--limit","100","--json","tagName,isDraft",json_result=True)
+ if any(r["tagName"]==tag for r in releases):raise ValueError("Release already exists; refusing overwrite")
  gh("release","create",tag,"--target",commit,"--draft","--title",f"AutoResearch Workbench {version}","--notes",notes)
  gh("release","upload",tag,*map(str,out.iterdir()))
  rid=gh("release","view",tag,"--json","databaseId",json_result=True)["databaseId"]
