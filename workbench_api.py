@@ -8,11 +8,13 @@ from provider_chat import PROFILES, availability, send
 from console_data import read_snapshot
 from provider_stream import stream
 from task_control import TaskControl
+from research_archive import ResearchArchive
+from kaggle_intake import KaggleIntake
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -56,6 +58,13 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="kaggle.list":return self.kaggle.list(p)
+  if op=="kaggle.start":return self.kaggle.start(p,b["competition"],b.get("files"),b.get("confirmed"))
+  if op=="research.list":return self.archive.list(p)
+  if op=="research.link":return self.archive.link(p,b["goal"])
+  if op=="research.capture":return self.archive.capture(p,b["goal"])
+  if op=="research.get":return self.archive.get(p,b["id"])
+  if op=="research.competitions":return self.archive.competitions(p)
   if op=="messages.page":return self.ws.message_page(p,b.get("limit",60),b.get("before"))
   if op=="note.add":return {"id":self.ws.add_message(p,"note",b["text"])}
   if op=="guidance.save":return {"text":self.paper.instructions(p,b["text"])}
@@ -76,7 +85,11 @@ class Workbench:
     with tempfile.TemporaryDirectory() as t:
      path=Path(t)/("paper."+fmt);(export_pdf if fmt=="pdf" else export_bundle)(path,*d);data=path.read_bytes()
    else:raise ValueError("Unsupported export")
-   return {"name":"paper."+fmt,"data":base64.b64encode(data).decode()}
+   out={"name":"paper."+fmt,"data":base64.b64encode(data).decode()}
+   if b.get("save_to_project") is True:
+    with tempfile.TemporaryDirectory() as t:
+     path=Path(t)/out["name"];path.write_bytes(data);out["attachment"]=self.ws.upload(p,path)
+   return out
   if op=="attachment.add":
    n=b["name"]
    if not isinstance(n,str) or not 1<=len(n)<=180 or n in (".","..") or re.search(r'[\\/:*?"<>|\x00-\x1f]',n) or n[-1] in ". ":raise ValueError("Invalid attachment name")
@@ -85,6 +98,8 @@ class Workbench:
    with tempfile.TemporaryDirectory() as d:
     path=Path(d)/n;path.write_bytes(data);q=self.ws.upload(p,path)
    return {"id":q}
+  if op=="attachment.download":
+   name,data=self.ws.download(p,b["id"]);return {"name":name,"data":base64.b64encode(data).decode()}
   if op=="attachment.preview":return {"text":self.ws.preview(p,b["id"])}
   if op=="providers":return self.providers()
   if op in ("provider.key","provider.forget"):
@@ -117,7 +132,11 @@ class Workbench:
     return {"ok":True}
    finally:self.busy.release()
   if op=="tasks.list":return self.tasks.list()
-  if op=="tasks.start":return self.tasks.start(b["goal"],b["budget"],b.get("confirmed"))
+  if op=="tasks.start":
+   if p is not None:
+    if b.get("confirmed") is not True:raise PermissionError("Confirm native task execution")
+    self.archive.link(p,b["goal"])
+   return self.tasks.start(b["goal"],b["budget"],b.get("confirmed"),p)
   if op=="tasks.stop_resident":return self.tasks.stop_resident(b.get("confirmed"))
   if op=="monitor":
    s=read_snapshot(self.repo)

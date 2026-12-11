@@ -1,5 +1,5 @@
 """Project-local journal and attachments; no provider credentials or execution."""
-import sqlite3,uuid,time,hashlib,os
+import sqlite3,uuid,time,hashlib,os,sys,subprocess
 from pathlib import Path
 from contextlib import contextmanager,closing
 MAX_FILE=25*1024*1024
@@ -67,10 +67,27 @@ class Workspace:
   except Exception:
    tmp.unlink(missing_ok=True);target.unlink(missing_ok=True);raise
   return q
+ def download(self,project,attachment):
+  with self.db() as c:
+   self.require(c,project);r=c.execute("SELECT * FROM attachments WHERE project=? AND id=?",(project,attachment)).fetchone()
+  if not r:raise ValueError("Attachment is not in this project")
+  p=self.root/"files"/project/attachment
+  if p.stat().st_size!=r["bytes"] or r["bytes"]>MAX_FILE:raise ValueError("Attachment integrity check failed")
+  data=p.read_bytes()
+  if hashlib.sha256(data).hexdigest()!=r["sha256"]:raise ValueError("Attachment integrity check failed")
+  return r["name"],data
  def preview(self,project,attachment):
   with self.db() as c:
    self.require(c,project);r=c.execute("SELECT * FROM attachments WHERE project=? AND id=?",(project,attachment)).fetchone()
   if not r:raise ValueError("Attachment is not in this project")
+  if Path(r["name"]).suffix.lower()==".pdf":
+   if r["bytes"]>5*1024*1024:raise ValueError("PDF preview limited to 5 MiB")
+   _,data=self.download(project,attachment)
+   try:
+    proc=subprocess.run([sys.executable,str(Path(__file__).with_name("pdf_preview.py"))],input=data,capture_output=True,timeout=15,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+   except subprocess.TimeoutExpired:raise ValueError("PDF text extraction timed out") from None
+   if proc.returncode or len(proc.stdout)>131072:raise ValueError("PDF preview unavailable: encrypted, scanned or invalid document")
+   return proc.stdout.decode("utf-8")
   if r["bytes"]>32768:raise ValueError("Chat preview supports text files up to 32 KiB")
   if Path(r["name"]).suffix.lower() not in (".txt",".md",".csv",".json",".py",".yaml",".yml",".log",".tsv"):raise ValueError("Binary or unsupported attachment stays local")
   b=(self.root/"files"/project/attachment).read_bytes()

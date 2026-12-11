@@ -52,6 +52,10 @@ extraResources:
       - provider_chat.py
       - provider_stream.py
       - task_control.py
+      - research_archive.py
+      - pdf_preview.py
+      - kaggle_intake.py
+      - kaggle_worker.py
       - native_batch.py
       - requirements.txt
       - web-react/**

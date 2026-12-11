@@ -25,7 +25,7 @@ class TaskControl:
                 try:job=json.loads(paths[0].read_text())
                 except (OSError,ValueError):pass
         return {"available":True,"goals":out,"job":job}
-    def start(self,goal,budget,confirmed):
+    def start(self,goal,budget,confirmed,project=None):
         if confirmed is not True:raise PermissionError("Confirm native task execution")
         if not isinstance(goal,str) or not re.fullmatch("[a-f0-9]{64}",goal):raise ValueError("Invalid goal")
         if type(budget) is not int or not 1<=budget<=5:raise ValueError("Budget must be 1–5 tasks")
@@ -46,6 +46,7 @@ class TaskControl:
             self.receipts.mkdir(parents=True,exist_ok=True)
             job=__import__("uuid").uuid4().hex;receipt=self.receipts/(job+".json")
             payload={"id":job,"goal":goal,"budget":budget,"state":"starting","created":time.time()}
+            if project is not None:payload["project"]=project
             receipt.write_text(json.dumps(payload))
             py=os.environ.get("AUTORESEARCH_ENGINE_PYTHON") or sys.executable
             if "runtime" in Path(sys.executable).parts and not os.environ.get("AUTORESEARCH_ENGINE_PYTHON"):
