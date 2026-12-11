@@ -1,5 +1,5 @@
 """Electron-only loopback server. Existing API and workspace remain unchanged."""
-import argparse, json, os
+import argparse, json, os, sqlite3, threading
 from pathlib import Path
 from workbench_api import Workbench
 from workbench_server import LocalServer, Handler
@@ -54,6 +54,13 @@ if __name__=="__main__":
     p.add_argument("--workspace",required=True)
     args=p.parse_args()
     app=Workbench(args.workspace,args.repo)
+    if os.getenv("AUTORESEARCH_NATIVE")=="tauri" and os.getenv("AUTORESEARCH_SMOKE")!="1":
+        def automatic_backup():
+            while True:
+                try:app.backups.create(False,True)
+                except (ValueError,OSError,sqlite3.Error):pass
+                threading.Event().wait(3600)
+        threading.Thread(target=automatic_backup,daemon=True,name="local-backups").start()
     with ReactServer(app) as srv:
         print(json.dumps({"port":srv.server_port,"token":app.token}),flush=True)
         srv.serve_forever()

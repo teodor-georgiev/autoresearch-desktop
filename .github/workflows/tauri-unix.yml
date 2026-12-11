@@ -2,7 +2,7 @@ name: Tauri Linux and macOS candidates
 on:
   workflow_dispatch:
   push:
-    branches: [feature/tauri-webview2]
+    branches: [feature/tauri-webview2, feature/workspace-backup-20261211]
     tags: ['release/v*']
     paths:
       - 'src-tauri/**'
@@ -76,7 +76,7 @@ jobs:
           npm ci
           npm run build
           python stage-tauri.py
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery test_thesis_retrieval test_updates test_settings_browser test_provider_integration test_release_pipeline test_platform_signature
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery test_thesis_retrieval test_updates test_workspace_backup test_backup_browser test_settings_browser test_provider_integration test_release_pipeline test_platform_signature
       - name: Build native package
         run: npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
       - name: Linux installed startup

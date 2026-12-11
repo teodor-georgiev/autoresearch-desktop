@@ -46,6 +46,7 @@ extraResources:
       - workbench_server.py
       - workbench_api.py
       - workspace.py
+      - workspace_backup.py
       - console_data.py
       - paper_store.py
       - paper_export.py

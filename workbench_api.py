@@ -19,6 +19,7 @@ from provider_chat import efforts
 import connections
 from discovery import Discovery
 from updates import Updates
+from workspace_backup import WorkspaceBackup
 from academic_suite import AcademicSuite
 from literature_agent import LiteratureAgent
 from word_export import word_export
@@ -26,7 +27,7 @@ from word_export import word_export
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws);self.academic=AcademicSuite(self.ws,self.ide,self.discovery,self.thesis);self.literature=LiteratureAgent(self.ws,self.academic,self.discovery,self.ide)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws);self.backups=WorkspaceBackup(self.ws);self.academic=AcademicSuite(self.ws,self.ide,self.discovery,self.thesis);self.literature=LiteratureAgent(self.ws,self.academic,self.discovery,self.ide)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -68,6 +69,10 @@ class Workbench:
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
+  if op=="backup.status":return self.backups.status()
+  if op=="backup.configure":return self.backups.configure(b.get("enabled"))
+  if op=="backup.create":return self.backups.create(b.get("confirmed"),b.get("automatic",False))
+  if op=="backup.recover":return self.backups.recover(b["id"],b.get("confirmed"))
   if op=="updates.status":return self.updates.status()
   if op=="updates.check":return self.updates.check(b.get("automatic",False))
   if op=="updates.configure":return self.updates.configure(b.get("enabled"))
