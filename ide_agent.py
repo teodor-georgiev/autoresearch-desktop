@@ -3,7 +3,7 @@ import json,re,time,uuid
 from provider_chat import send
 from research_ide import KINDS,safe_name
 from research_live import ROLES
-ACTIONS={"search_literature":{"op","query"},"search_web":{"op","query"},"save_artifact":{"op","name","kind","body"},"doi":{"op","doi"},"arxiv":{"op","identifier"},"github":{"op","repo"},"github_file":{"op","repo","commit","path"},"run_python":{"op","name"}}
+ACTIONS={"search_literature":{"op","query"},"search_web":{"op","query"},"save_artifact":{"op","name","kind","body"},"doi":{"op","doi"},"arxiv":{"op","identifier"},"github":{"op","repo"},"github_file":{"op","repo","commit","path"},"run_python":{"op","name"},"run_r":{"op","name"}}
 def validate(plan):
  if not isinstance(plan,dict) or set(plan)!={"actions"} or not isinstance(plan["actions"],list) or not 1<=len(plan["actions"])<=4:raise ValueError("Expected 1–4 typed IDE actions")
  saves={}
@@ -14,8 +14,9 @@ def validate(plan):
    name=safe_name(a["name"])
    if name in saves or a["kind"] not in KINDS or len(a["body"].encode())>200000:raise ValueError("Invalid or duplicate artifact")
    saves[name]=a["kind"]
-  elif op=="run_python":
-   if a["name"] not in saves or saves[a["name"]]!="code" or not a["name"].endswith(".py"):raise ValueError("Run must refer to a Python file saved earlier in this plan")
+  elif op in ("run_python","run_r"):
+   suffix=".r" if op=="run_r" else ".py"
+   if a["name"] not in saves or saves[a["name"]]!="code" or not a["name"].lower().endswith(suffix):raise ValueError("Run must refer to a matching code file saved earlier in this plan")
   elif any(len(v)>500 for v in a.values()):raise ValueError("Source identifier too long")
  return plan["actions"]
 class IDEAgent:
@@ -30,7 +31,7 @@ class IDEAgent:
   if role not in ROLES or not isinstance(prompt,str) or not 1<=len(prompt)<=30000:raise ValueError("Invalid agent request")
   a=next(x for x in self.live.profiles(p) if x["role"]==role)
   instruction=("Return JSON only, object {actions:[...]} with one to four actions using exactly these fields: "+json.dumps({k:sorted(v) for k,v in ACTIONS.items()})+
-   ". save_artifact creates a new code, manuscript, note, data, or report file. run_python may reference only a preceding .py code artifact name in this plan. search_literature queries Crossref; search_web queries Brave if a key is configured. Search results are saved for later review, not automatically trusted. No shell, credentials, private repositories or arbitrary URL tools. DOI/arxiv/GitHub sources must be explicit and publicly accessible. Do not invent citations or claim actions have executed. User will review exact actions before execution. "+ROLES[role]+"\nUser request:\n"+prompt)
+   ". save_artifact creates a new code, manuscript, note, data, or report file. run_python and run_r may reference only preceding .py and .R code artifacts respectively in this plan. R execution requires a configured R container; do not assume it is available. search_literature queries Crossref; search_web queries Brave if a key is configured. Search results are saved for later review, not automatically trusted. No shell, credentials, private repositories or arbitrary URL tools. DOI/arxiv/GitHub sources must be explicit and publicly accessible. Do not invent citations or claim actions have executed. User will review exact actions before execution. "+ROLES[role]+"\nUser request:\n"+prompt)
   raw=send(a["provider"],a["model"],instruction,True,session_key=keys.get(a["provider"]),effort=a["effort"])
   if raw.startswith("```"):
    m=re.fullmatch(r"```(?:json)?\s*([\s\S]*?)\s*```",raw.strip())

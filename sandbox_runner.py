@@ -7,20 +7,27 @@ class SandboxRunner:
   self.ws=ws;self.ide=ide;self.lock=threading.Lock()
   with ws.db() as c:c.executescript("""CREATE TABLE IF NOT EXISTS code_runs(id TEXT PRIMARY KEY,project TEXT,artifact TEXT,revision TEXT,state TEXT,receipt TEXT,created REAL,FOREIGN KEY(project) REFERENCES projects(id));""")
  def status(self):
-  image=os.environ.get("AUTORESEARCH_SANDBOX_IMAGE","")
   docker=shutil.which("docker")
-  return {"configured":bool(docker and re.fullmatch(r"[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}",image)),"docker_cli":bool(docker),"image":image if re.fullmatch(r"[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}",image) else None,"daemon_verified":False}
+  def config(env):
+   image=os.environ.get(env,"")
+   valid=bool(re.fullmatch(r"[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}",image))
+   return {"configured":bool(docker and valid),"image":image if valid else None}
+  python=config("AUTORESEARCH_SANDBOX_IMAGE");r=config("AUTORESEARCH_R_SANDBOX_IMAGE")
+  return {**python,"docker_cli":bool(docker),"daemon_verified":False,"r":r}
  def list(self,p):
   with self.ws.db() as c:
    self.ws.require(c,p);return [{**dict(r),"receipt":json.loads(r["receipt"])} for r in c.execute("SELECT * FROM code_runs WHERE project=? ORDER BY created DESC LIMIT 50",(p,))]
  def run(self,p,a,rev,confirmed):
   if confirmed is not True:raise PermissionError("Confirm isolated execution of the saved code revision")
   data=self.ide.read(p,a,rev)
-  if data["artifact"]["kind"]!="code" or not data["artifact"]["name"].endswith(".py"):raise ValueError("Select a saved Python code artifact")
+  ext=Path(data["artifact"]["name"]).suffix.lower()
+  if data["artifact"]["kind"]!="code" or ext not in (".py",".r"):raise ValueError("Select a saved Python or R code artifact")
+  language="r" if ext==".r" else "python"
   body=data["revision"]["body"].encode()
   if digest(body)!=data["revision"]["sha256"]:raise ValueError("Revision integrity check failed")
   status=self.status()
-  if not status["configured"]:raise ValueError("Container runner not configured. Install Docker and set AUTORESEARCH_SANDBOX_IMAGE to a trusted pre-pulled Python image pinned by digest.")
+  if language=="r":status=status["r"]
+  if not status["configured"]:raise ValueError("Container runner not configured. Install Docker and set "+("AUTORESEARCH_R_SANDBOX_IMAGE" if language=="r" else "AUTORESEARCH_SANDBOX_IMAGE")+" to a trusted pre-pulled image pinned by digest.")
   docker=shutil.which("docker");image=status["image"]
   if not self.lock.acquire(False):raise ValueError("Another sandbox run is active")
   try:
@@ -30,7 +37,7 @@ class SandboxRunner:
     if c.execute("SELECT 1 FROM code_runs WHERE state IN ('running','unreconciled') LIMIT 1").fetchone():raise ValueError("Unreconciled sandbox run; no duplicate execution")
     c.execute("INSERT INTO code_runs VALUES(?,?,?,?,?,?,?)",(rid,p,a,data["revision"]["id"],"running",json.dumps({"container":name,"image":image}),time.time()))
    # No mounts, no credentials, no network, no host execution, no image pull.
-   args=[docker,"run","--rm","--interactive","--name",name,"--pull","never","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--user","65534:65534","--memory","1g","--memory-swap","1g","--cpus","1","--pids-limit","64","--tmpfs","/tmp:rw,noexec,nosuid,size=64m","--entrypoint","python",image,"-I","-B","-"]
+   args=[docker,"run","--rm","--interactive","--name",name,"--pull","never","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--user","65534:65534","--memory","1g","--memory-swap","1g","--cpus","1","--pids-limit","64","--tmpfs","/tmp:rw,noexec,nosuid,size=64m", "--entrypoint",("Rscript" if language=="r" else "python"),image]+(["--vanilla","-"] if language=="r" else ["-I","-B","-"])
    out=bytearray();state="failed";code=None;reason="";proc=None;reader=None
    def drain():
     while True:
@@ -59,7 +66,7 @@ class SandboxRunner:
      cleanup=r.returncode==0 or b"No such container" in r.stderr
     except (OSError,subprocess.TimeoutExpired):pass
     if not cleanup:state="unreconciled"
-   receipt={"exit_code":code,"state":state,"runtime_seconds":round(time.monotonic()-started,3),"output_tail":out.decode("utf-8",errors="replace"),"reason":reason,"container":name,"image":image,"code_sha256":digest(body),"cleanup_verified":cleanup}
+   receipt={"exit_code":code,"state":state,"runtime_seconds":round(time.monotonic()-started,3),"output_tail":out.decode("utf-8",errors="replace"),"reason":reason,"container":name,"image":image,"code_sha256":digest(body),"language":language,"cleanup_verified":cleanup}
    with self.ws.db() as c:c.execute("UPDATE code_runs SET state=?,receipt=? WHERE id=? AND project=?",(state,json.dumps(receipt),rid,p))
    return {"id":rid,**receipt}
   finally:self.lock.release()
