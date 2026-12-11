@@ -29,6 +29,7 @@ const paths:Record<string,React.ReactNode>={
  database:<><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></>,
  memory:<><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></>,
  chevron:<path d="m7 10 5 5 5-5"/>,
+ settings:<><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/></>,
  shield:<path d="m12 3 8 3v7c0 4-5 7-8 9-3-2-8-5-8-9V6zM8 12l3 3 5-6"/>,
 };
 export function Icon({name,size=18,className=''}:{name:string;size?:number;className?:string}){

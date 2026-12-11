@@ -63,6 +63,8 @@ fn start(
         .env("PYTHONNOUSERSITE", "1")
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .env("MPLBACKEND", "Agg")
+        .env("AUTORESEARCH_APP_VERSION", env!("CARGO_PKG_VERSION"))
+        .env("AUTORESEARCH_NATIVE", "tauri")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());

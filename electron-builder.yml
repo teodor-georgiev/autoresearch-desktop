@@ -53,6 +53,7 @@ extraResources:
       - provider_stream.py
       - connections.py
       - discovery.py
+      - updates.py
       - task_control.py
       - research_archive.py
       - research_live.py
