@@ -18,6 +18,27 @@ def read_json(base,params,key=None):
   if len(data)>2*1024*1024:raise ValueError("Search response too large")
  else:data=get_public(url,2*1024*1024,"application/json")
  return json.loads(data)
+def scholar_json(base,params,header,key):
+ if not key:return read_json(base,params)
+ req=urllib.request.Request(base+"?"+urllib.parse.urlencode(params),headers={"Accept":"application/json",header:key})
+ try:
+  with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r:data=r.read(2*1024*1024+1)
+ except urllib.error.HTTPError as e:raise RuntimeError("Scholarly API HTTP "+str(e.code)) from None
+ except urllib.error.URLError:raise RuntimeError("Scholarly API network failure") from None
+ if len(data)>2*1024*1024:raise ValueError("Scholarly response too large")
+ return json.loads(data)
+def alex_abstract(index):
+ if not isinstance(index,dict):return ""
+ words={}
+ for word,positions in list(index.items())[:3000]:
+  if not isinstance(word,str) or not isinstance(positions,list):continue
+  for i in positions[:2000]:
+   if type(i) is int and 0<=i<3000:words[i]=word[:100]
+ return " ".join(words[i] for i in sorted(words))[:5000]
+def scholar_row(title,authors,year,venue,doi,url,rid,count,refs,abstract=""):
+ doi=plain(doi,300)
+ if not re.fullmatch(r"10[.]\d{4,9}/[^\s]+",doi):doi=""
+ return {"title":plain(title,1000) or "Untitled","authors":"; ".join(plain(a,180) for a in authors if a)[:1000] or "Unknown author","year":plain(year,20) or "n.d.","venue":plain(venue),"doi":doi,"url":url,"external_id":rid,"references":refs,"abstract":plain(abstract,5000),"cited_by":count if type(count) is int and count>=0 else None}
 class Discovery:
  def __init__(self,ws,ide):
   self.ws=ws;self.ide=ide
@@ -40,6 +61,22 @@ class Discovery:
     year=x.get("published",{}).get("date-parts",[[]])[0]
     authors="; ".join(plain(a.get("family"))+", "+plain(a.get("given")) for a in x.get("author",[])[:30])
     rows.append({"title":plain((x.get("title") or [""])[0],1000),"authors":authors[:1000] or "Unknown author","year":str(year[0]) if year else "n.d.","venue":plain((x.get("container-title") or [""])[0]),"doi":doi,"url":"https://doi.org/"+urllib.parse.quote(doi,safe="/"),"type":plain(x.get("type"))})
+  elif source in ("openalex","semantic_scholar"):
+   if source=="openalex":
+    base="https://api.openalex.org/works";params={"search":q,"per_page":20,"select":"id,doi,display_name,publication_year,authorships,primary_location,cited_by_count,referenced_works,abstract_inverted_index"}
+    raw=scholar_json(base,params,"Authorization","Bearer "+os.environ["OPENALEX_API_KEY"] if os.getenv("OPENALEX_API_KEY") else None)
+    for x in raw.get("results",[])[:20]:
+     rid=plain(x.get("id"),100)
+     if not re.fullmatch(r"https://openalex.org/W[0-9]+",rid):continue
+     doi=plain(x.get("doi"),300).removeprefix("https://doi.org/")
+     rows.append(scholar_row(x.get("display_name"),[a.get("author",{}).get("display_name") for a in x.get("authorships",[])[:50]],x.get("publication_year"),((x.get("primary_location") or {}).get("source") or {}).get("display_name"),doi,rid,rid,x.get("cited_by_count"),[r for r in x.get("referenced_works",[])[:250] if isinstance(r,str) and re.fullmatch(r"https://openalex.org/W[0-9]+",r)],alex_abstract(x.get("abstract_inverted_index"))))
+   else:
+    base="https://api.semanticscholar.org/graph/v1/paper/search";params={"query":q,"limit":20,"fields":"title,authors,year,venue,externalIds,citationCount,references.paperId,abstract"}
+    raw=scholar_json(base,params,"x-api-key",os.getenv("SEMANTIC_SCHOLAR_API_KEY"))
+    for x in raw.get("data",[])[:20]:
+     rid=plain(x.get("paperId"),100)
+     if not re.fullmatch(r"[a-fA-F0-9]{40}",rid):continue
+     rows.append(scholar_row(x.get("title"),[a.get("name") for a in x.get("authors",[])[:50]],x.get("year"),x.get("venue"),(x.get("externalIds") or {}).get("DOI"),"https://www.semanticscholar.org/paper/"+rid,rid,x.get("citationCount"),[r["paperId"] for r in (x.get("references") or [])[:250] if isinstance(r,dict) and isinstance(r.get("paperId"),str) and re.fullmatch(r"[a-fA-F0-9]{40}",r["paperId"])],x.get("abstract")))
   elif source=="institution":
    raw=read_json("https://api.ror.org/v2/organizations",{"query":q})
    for x in raw.get("items",[])[:20]:
@@ -97,8 +134,8 @@ class Discovery:
   return {"opened":True,"authentication":"not_verified"}
  def save(self,p,qid,index):
   source,row=self.item(p,qid,index)
-  if source!="literature":raise ValueError("Select a literature result")
-  return self.ide.add_citation(p,row,source="Crossref search metadata")
+  if source not in ("literature","openalex","semantic_scholar"):raise ValueError("Select a literature result")
+  return self.ide.add_citation(p,row,source={"literature":"Crossref","openalex":"OpenAlex","semantic_scholar":"Semantic Scholar"}[source]+" search metadata")
  def open(self,p,qid,index,confirmed):
   if confirmed is not True:raise PermissionError("Confirm opening result in browser")
   _,row=self.item(p,qid,index);url=safe_url(row.get("url"))

@@ -19,11 +19,13 @@ from provider_chat import efforts
 import connections
 from discovery import Discovery
 from updates import Updates
+from academic_suite import AcademicSuite
+from word_export import word_export
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws);self.academic=AcademicSuite(self.ws,self.ide,self.discovery,self.thesis)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -118,6 +120,24 @@ class Workbench:
   if op=="thesis.search":return self.thesis.search(p,b["query"])
   if op=="thesis.packet":return self.thesis.packet(p,b.get("selection",[]),b.get("query",""))
   if op=="thesis.packet.get":return self.thesis.read_packet(p,b["id"])
+  if op=="references.ris.import":return self.academic.import_ris(p,b["text"])
+  if op=="references.ris.export":return self.academic.export_ris(p)
+  if op=="review.get":return self.academic.review(p)
+  if op=="review.protocol":return self.academic.protocol(p,b["protocol"])
+  if op=="review.import":return self.academic.review_import(p,b["search"])
+  if op=="review.screen":return self.academic.screen(p,b["id"],b["decision"],b["stage"],b.get("reason",""))
+  if op=="review.history":return self.academic.decision_history(p)
+  if op=="review.bundle":return self.academic.review_bundle(p)
+  if op=="review.export":return self.academic.review_csv(p)
+  if op=="review.graph":return self.academic.graph(p,b["search"])
+  if op=="qualitative.list":return self.academic.codes(p)
+  if op=="qualitative.add":return self.academic.code(p,b)
+  if op=="manuscript.revisions":return self.academic.revisions(p)
+  if op=="manuscript.revision":return self.academic.revision(p,b["id"])
+  if op=="manuscript.comments":return self.academic.notes(p)
+  if op=="manuscript.comment":return self.academic.note(p,b)
+  if op=="manuscript.resolve":return self.academic.resolve(p,b["id"],b["resolved"])
+  if op=="manuscript.overlap":return self.academic.overlap(p,b["body"])
   if op=="discovery.status":return self.discovery.status(p)
   if op=="discovery.search":return self.discovery.search(p,b["source"],b["query"],b.get("confirmed"))
   if op=="discovery.read":return self.discovery.read(p,b["id"])
@@ -188,7 +208,7 @@ class Workbench:
   if op=="messages.page":return self.ws.message_page(p,b.get("limit",60),b.get("before"))
   if op=="note.add":return {"id":self.ws.add_message(p,"note",b["text"])}
   if op=="guidance.save":return {"text":self.paper.instructions(p,b["text"])}
-  if op=="paper.save":self.paper.save(p,b["paper"]);return {"saved":True}
+  if op=="paper.save":self.paper.save(p,b["paper"]);return {"saved":True,"revision":self.academic.snapshot(p,b["paper"])}
   if op=="formula.add":return {"id":self.paper.add_formula(p,b["name"],b["latex"])}
   if op=="graph.add":return {"id":self.paper.add_graph(p,b["name"],b["chart"],b["csv"])}
   if op=="library.remove":self.paper.remove(p,b["id"]);return {"removed":True}
@@ -201,9 +221,9 @@ class Workbench:
   if op=="paper.export":
    d=(self.paper.load(p),self.paper.formulas(p),self.paper.graphs(p));fmt=b["format"]
    if fmt=="tex":data=latex_source(*d).encode()
-   elif fmt in ("pdf","zip"):
+   elif fmt in ("pdf","zip","docx"):
     with tempfile.TemporaryDirectory() as t:
-     path=Path(t)/("paper."+fmt);(export_pdf if fmt=="pdf" else export_bundle)(path,*d);data=path.read_bytes()
+     path=Path(t)/("paper."+fmt);({"pdf":export_pdf,"zip":export_bundle,"docx":word_export}[fmt])(path,*d);data=path.read_bytes()
    else:raise ValueError("Unsupported export")
    out={"name":"paper."+fmt,"data":base64.b64encode(data).decode()}
    if b.get("save_to_project") is True:
