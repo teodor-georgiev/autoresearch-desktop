@@ -6,12 +6,13 @@ from concurrent.futures import ThreadPoolExecutor
 TOOLS={
  "codex":{"label":"Codex CLI","exe":"codex","status":["login","status"],"login":["login"],"docs":"https://developers.openai.com/codex/cli/"},
  "claude":{"label":"Claude Code","exe":"claude","status":["auth","status"],"login":["auth","login"],"docs":"https://code.claude.com/docs/en/overview"},
+ "opencode":{"label":"OpenCode CLI","exe":"opencode","status":["--version"],"login":["auth","login"],"docs":"https://opencode.ai/docs/"},
  "github":{"label":"GitHub CLI","exe":"gh","status":["auth","status","--hostname","github.com"],"login":["auth","login","--hostname","github.com","--web"],"docs":"https://cli.github.com/manual/gh_auth_login"}
 }
 LINKS={
  "chatgpt_setup":"https://developers.openai.com/siwc/quickstart",
  "claude_console":"https://platform.claude.com/",
- "codex_docs":TOOLS["codex"]["docs"],"claude_docs":TOOLS["claude"]["docs"],"github_docs":TOOLS["github"]["docs"],
+ "codex_docs":TOOLS["codex"]["docs"],"claude_docs":TOOLS["claude"]["docs"],"github_docs":TOOLS["github"]["docs"],"opencode_docs":TOOLS["opencode"]["docs"],"openrouter_keys":"https://openrouter.ai/keys","openrouter_models":"https://openrouter.ai/models",
  "bielefeld_catalogue":"https://www.uni-bielefeld.de/ub/search/",
  "bielefeld_databases":"https://www.uni-bielefeld.de/ub/search/databases/",
  "bielefeld_login":"https://www.uni-bielefeld.de/ub/library/help/login/",
@@ -30,11 +31,11 @@ def check(tool):
  if not exe:return {"id":tool,"label":TOOLS[tool]["label"],"state":"not_installed","installed":False}
  try:
   r=subprocess.run([exe,*TOOLS[tool]["status"]],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=8,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-  state="status_ok" if r.returncode==0 else "not_verified"
+  state=("installed_unverified" if tool=="opencode" else "status_ok") if r.returncode==0 else "not_verified"
  except (OSError,subprocess.TimeoutExpired):state="not_verified"
  return {"id":tool,"label":TOOLS[tool]["label"],"state":state,"installed":True,"launch_supported":os.name=="nt"}
 def status():
- with ThreadPoolExecutor(max_workers=3) as pool:return list(pool.map(check,TOOLS))
+ with ThreadPoolExecutor(max_workers=4) as pool:return list(pool.map(check,TOOLS))
 def launch_login(tool,confirmed):
  if confirmed is not True:raise PermissionError("Confirm opening the official CLI login")
  exe=executable(tool)
@@ -45,7 +46,7 @@ def launch_login(tool,confirmed):
  return {"launched":True,"authenticated":False}
 def launch_native(ws,project,tool,confirmed):
  if confirmed is not True:raise PermissionError("Confirm opening an external coding terminal")
- if tool not in ("codex","claude"):raise ValueError("Unsupported coding terminal")
+ if tool not in ("codex","claude","opencode"):raise ValueError("Unsupported coding terminal")
  exe=executable(tool)
  if not exe:raise ValueError("Install the official native CLI first")
  if os.name!="nt":raise ValueError("Open the official CLI in your terminal")

@@ -72,7 +72,7 @@ class ConnectionsTests(unittest.TestCase):
       try:
        page=b.new_page(viewport={"width":1440,"height":920});page.goto(f"http://127.0.0.1:{srv.server_port}/#{app.token}")
        page.get_by_role("button",name="Providers",exact=True).click()
-       expect(page.get_by_text("Native CLI not detected",exact=True)).to_have_count(3)
+       expect(page.get_by_text("Native CLI not detected",exact=True)).to_have_count(4)
        page.get_by_role("button",name="Worldwide institution directory",exact=True).click()
        expect(page.locator("header small")).to_have_text("Saved / ready")
        self.assertEqual(opened.call_args.args[0],connections.LINKS["ror"])

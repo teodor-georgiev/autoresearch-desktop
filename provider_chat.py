@@ -2,6 +2,7 @@
 import os,json,re,urllib.request,urllib.error
 PROFILES={
  "OpenAI":{"env":"OPENAI_API_KEY","url":"https://api.openai.com/v1/chat/completions","model":"gpt-4.1-mini","paid":True},
+ "OpenRouter":{"env":"OPENROUTER_API_KEY","url":"https://openrouter.ai/api/v1/chat/completions","model":"openrouter/free","paid":True},
  "Claude":{"env":"ANTHROPIC_API_KEY","url":"https://api.anthropic.com/v1/messages","model":"claude-sonnet-4-6","paid":True},
  "Muse Ember":{"env":"OPENROUTER_API_KEY","url":"https://openrouter.ai/api/v1/chat/completions","model":"meta/muse-ember-1.1:free","paid":False}}
 def efforts(provider,model):

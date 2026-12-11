@@ -30,7 +30,7 @@ class Projects:
   ttk.Button(actions,text="Refresh availability",command=self.health).pack(side="left")
   ttk.Button(actions,text="Connect selected provider",command=self.set_key).pack(side="left",padx=6)
   ttk.Button(actions,text="Forget session key",command=self.forget_key).pack(side="left")
-  ttk.Label(providers,text="OpenAI and Claude may incur API charges. Each send requires confirmation. Muse is restricted to the configured :free model; availability is not guaranteed. Select the provider in Projects & chat before connecting. Chat does not execute tools or submit research jobs.",wraplength=650).pack(anchor="w",pady=14)
+  ttk.Label(providers,text="OpenAI, Claude and OpenRouter may incur API charges. Each send requires confirmation. Muse is restricted to the configured :free model; availability is not guaranteed. Select the provider in Projects & chat before connecting. Chat does not execute tools or submit research jobs.",wraplength=650).pack(anchor="w",pady=14)
   self.health()
  def set_key(self):
   p=self.provider.get()
