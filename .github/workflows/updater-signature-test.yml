@@ -1,9 +1,10 @@
 name: Offline updater signature compatibility
 on:
   push:
-    branches: [feature/tauri-webview2]
+    branches: [feature/tauri-webview2, feature/signed-update-staging-20261211]
     paths:
       - 'tools/updater-signature-test/**'
+      - 'src-tauri/src/update_signature.rs'
       - '.github/workflows/updater-signature-test.yml'
   workflow_dispatch:
 permissions:

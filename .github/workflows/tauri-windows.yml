@@ -2,7 +2,7 @@ name: Tauri Windows candidate
 on:
   workflow_dispatch:
   push:
-    branches: [feature/tauri-webview2]
+    branches: [feature/tauri-webview2, feature/signed-update-staging-20261211]
     tags: ['release/v*']
     paths:
       - 'src-tauri/**'
@@ -74,7 +74,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery test_thesis_retrieval test_updates test_settings_browser test_provider_integration test_release_pipeline test_platform_signature
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery test_thesis_retrieval test_updates test_signed_staging test_settings_browser test_provider_integration test_release_pipeline test_platform_signature
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows installer
         shell: pwsh

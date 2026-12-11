@@ -1,5 +1,5 @@
 """Public release checking and integrity-checked staging; never executes a package."""
-import hashlib,json,os,platform,re,shutil,tempfile,threading,time,urllib.request,urllib.error,urllib.parse,webbrowser
+import hashlib,json,os,platform,re,shutil,subprocess,tempfile,threading,time,urllib.request,urllib.error,urllib.parse,webbrowser
 from pathlib import Path
 from provider_chat import NoRedirect
 REPO="teodor-georgiev/autoresearch-desktop"
@@ -48,13 +48,22 @@ def parse_release(raw,current,system,arch):
    if a.get("browser_download_url")==url and type(size) is int and 0<size<=CAP and isinstance(digest,str) and re.fullmatch("sha256:[0-9a-f]{64}",digest):
     asset={"name":name,"url":url,"size":size,"sha256":digest[7:]}
    break
+ if asset:
+  name=asset["name"]+".sig"
+  for a in raw.get("assets",[]):
+   if a.get("name")!=name:continue
+   url=RELEASES+"/download/"+tag+"/"+name
+   size=a.get("size");digest=a.get("digest")
+   if a.get("browser_download_url")==url and type(size) is int and 0<size<=16384 and isinstance(digest,str) and re.fullmatch("sha256:[0-9a-f]{64}",digest):
+    asset["signature"]={"name":name,"url":url,"size":size,"sha256":digest[7:]}
+   break
  return {"state":"available","latest":tag,"asset":asset}
 class AssetRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,req,fp,code,msg,headers,newurl):
   u=urllib.parse.urlsplit(newurl)
   if u.scheme!="https" or u.hostname not in ("release-assets.githubusercontent.com","objects.githubusercontent.com") or u.username or u.password or u.port not in (None,443):raise ValueError("Untrusted release redirect")
   return super().redirect_request(req,fp,code,msg,headers,newurl)
-def stage_asset(asset,root):
+def stage_asset(asset,root,verify=None):
  root.mkdir(parents=True,exist_ok=True)
  if shutil.disk_usage(root).free<asset["size"]+64*1024*1024:raise ValueError("Not enough disk space for update")
  fd,tmp=tempfile.mkstemp(prefix=".update-",dir=root)
@@ -71,13 +80,27 @@ def stage_asset(asset,root):
      digest.update(chunk);out.write(chunk)
    if count!=asset["size"] or digest.hexdigest()!=asset["sha256"]:raise ValueError("Update integrity check failed")
    out.flush();os.fsync(out.fileno())
+  if verify:verify(Path(tmp))
   os.replace(tmp,dest)
   return str(dest)
  finally:
   if os.path.exists(tmp):os.unlink(tmp)
+def stage_signed_asset(asset,root,verifier,release_version):
+ signature=asset.get("signature")
+ if not signature:raise ValueError("A signed update is required; release signature is missing")
+ root.mkdir(parents=True,exist_ok=True)
+ with tempfile.TemporaryDirectory(prefix=".signature-",dir=root) as d:
+  sig=stage_asset(signature,Path(d))
+  def verify(path):
+   try:
+    r=subprocess.run([str(verifier),"--verify-update",sig,str(path),release_version.lstrip("v")],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+   except (OSError,subprocess.TimeoutExpired):raise ValueError("Native signature verifier unavailable") from None
+   if r.returncode:raise ValueError("Update signature or signed version rejected")
+  return stage_asset(asset,root,verify)
 class Updates:
  def __init__(self,ws):
   self.ws=ws;self.lock=threading.Lock();self.current=app_version();self.system,self.arch=target()
+  self.verifier=os.getenv("AUTORESEARCH_UPDATER_VERIFIER") if os.getenv("AUTORESEARCH_NATIVE")=="tauri" else None
   with ws.db() as c:c.execute("CREATE TABLE IF NOT EXISTS update_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
  def read(self,key,default):
   with self.ws.db() as c:r=c.execute("SELECT value FROM update_preferences WHERE key=?",(key,)).fetchone()
@@ -87,7 +110,8 @@ class Updates:
  def status(self):
   r=self.read("check",{"state":"not_checked","checked":None,"latest":None,"asset":None})
   if r.get("current")!=self.current:r={"state":"not_checked","checked":None,"latest":None,"asset":None}
-  return {**r,"current":self.current,"platform":self.system,"arch":self.arch,"automatic":self.read("automatic",True),"native":os.getenv("AUTORESEARCH_NATIVE")=="tauri","installation":"manual_only","staged":self.read("staged",None)}
+  if self.verifier and r.get("state")=="available" and not (r.get("asset") or {}).get("signature"):r={**r,"state":"signature_missing"}
+  return {**r,"signature_policy":"required" if self.verifier else "checksum_only","current":self.current,"platform":self.system,"arch":self.arch,"automatic":self.read("automatic",True),"native":os.getenv("AUTORESEARCH_NATIVE")=="tauri","installation":"manual_only","staged":self.read("staged",None)}
  def configure(self,enabled):
   if type(enabled) is not bool:raise ValueError("Invalid update preference")
   self.write("automatic",enabled);return self.status()
@@ -107,8 +131,8 @@ class Updates:
    r=parse_release(release_data(),self.current,self.system,self.arch)
    if r["state"]!="available" or not r["asset"]:raise ValueError("No compatible integrity-checked release package")
    if r["latest"]!=expected_version or r["asset"]["sha256"]!=expected_sha256:raise ValueError("Release changed; check again before downloading")
-   path=stage_asset(r["asset"],self.ws.root/"updates")
-   receipt={"version":r["latest"],"path":path,"sha256":r["asset"]["sha256"],"bytes":r["asset"]["size"],"publisher_signature_verified":False}
+   path=stage_signed_asset(r["asset"],self.ws.root/"updates",self.verifier,r["latest"]) if self.verifier else stage_asset(r["asset"],self.ws.root/"updates")
+   receipt={"version":r["latest"],"path":path,"sha256":r["asset"]["sha256"],"bytes":r["asset"]["size"],"publisher_signature_verified":False,"updater_signature_verified":bool(self.verifier)}
    self.write("staged",receipt);return self.status()
  def open_releases(self,confirmed):
   if confirmed is not True:raise PermissionError("Confirm opening release page")
