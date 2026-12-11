@@ -1,0 +1,6 @@
+# Tauri candidate (not promoted)
+The Tauri shell uses the existing authenticated loopback Python service and the same React renderer, project schema and trimmed runtime. No remote IPC permissions, no shell plugins or arbitrary commands. Navigation is restricted to the generated loopback origin; popups denied. Separate application identity retains Electron rollback. Do not run both shells against the same workspace simultaneously; cross-shell lock coordination remains pending.
+
+Build on Windows with MSVC, Rust >=1.92, Node, uv: npm ci; npm run build; powershell -File prepare-runtime.ps1; python stage-tauri.py; npx --yes @tauri-apps/cli@2.13.0 build --bundles nsis. The NSIS bundle downloads WebView2 bootstrapper only if required. The core scientific runtime remains bundled; external Kaggle CLI, training environments and Docker are not bundled. Kaggle integration requires explicit opt-in, configured native engine and official credentials. No automatic rule acceptance.
+
+Local rustc probe failed: link.exe missing. Windows CI is the proposed build/verification environment. Do not call this installer verified until the Windows build and native startup smoke pass. Installer size target <50 MB is not guaranteed. Compare measured artifact bytes, startup and all research tests before promotion.

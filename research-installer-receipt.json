@@ -1,0 +1,14 @@
+﻿{
+    "packaged_pdf_verified":  true,
+    "file":  "AutoResearch-Workbench-0.1.0-Setup.exe",
+    "unsigned":  true,
+    "tests_passed":  40,
+    "packaged_smoke":  {
+                           "ready":  true,
+                           "packaged":  true,
+                           "bundled":  true
+                       },
+    "bytes":  142358869,
+    "system_python_path_excluded":  true,
+    "sha256":  "4759015651442CBA4B046DC083D3C7788FCE0E23744A1E8D8732AFD01303E21E"
+}

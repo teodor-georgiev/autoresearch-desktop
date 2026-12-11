@@ -1,0 +1,90 @@
+name: Tauri Windows candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/tauri-webview2]
+    paths:
+      - 'src-tauri/**'
+      - 'stage-tauri.py'
+      - '.github/workflows/tauri-windows.yml'
+      - '**.py'
+      - '**.tsx'
+      - 'runtime-requirements.txt'
+permissions:
+  contents: read
+concurrency:
+  group: tauri-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare Rust, runtime and renderer
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup override set 1.99.0
+          python -m pip install uv==0.12.22
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./prepare-runtime.ps1
+          python stage-tauri.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test staged backend
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path 'src-tauri/stage').Path
+          $env:MPLBACKEND = 'Agg'
+          & "$root/runtime/python.exe" -I -c "import sys;sys.path.insert(0,r'$root/backend');sys.path.append(r'$PWD');import unittest; s=unittest.defaultTestLoader.loadTestsFromNames(['test_workbench','test_workspace','test_paper_studio','test_console_data']);r=unittest.TextTestRunner().run(s);sys.exit(not r.wasSuccessful())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+      - name: Build Windows installer
+        shell: pwsh
+        run: npx --yes @tauri-apps/cli@2.13.0 build --bundles nsis -- --locked
+      - name: Install into isolated runner directory and verify native startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          if (!$installer) { throw 'No installer generated' }
+          $dir = Join-Path $env:RUNNER_TEMP 'autoresearch-tauri-test'
+          $p = Start-Process $installer.FullName -ArgumentList @('/S',"/D=$dir") -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer exit $($p.ExitCode)" }
+          $exe = Join-Path $dir 'autoresearch-workbench.exe'
+          if (!(Test-Path $exe)) { throw "Missing installed binary: $exe" }
+          $env:AUTORESEARCH_SMOKE='1'
+          $env:AUTORESEARCH_WORKSPACE=Join-Path $env:RUNNER_TEMP 'autoresearch-tauri-workspace'
+          $env:AUTORESEARCH_REPO=Join-Path $env:AUTORESEARCH_WORKSPACE 'fixture-engine'
+          New-Item -ItemType Directory -Force $env:AUTORESEARCH_WORKSPACE | Out-Null
+          $env:AUTORESEARCH_SMOKE_RECEIPT=Join-Path $env:AUTORESEARCH_WORKSPACE 'receipt.json'
+          Remove-Item Env:AUTORESEARCH_PYTHON,Env:AUTORESEARCH_TAURI_RESOURCES -ErrorAction SilentlyContinue
+          $env:Path="$env:SystemRoot\System32;$env:SystemRoot"
+          $watch=[Diagnostics.Stopwatch]::StartNew()
+          $p=Start-Process $exe -PassThru
+          if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'Native startup timed out' }
+          $watch.Stop()
+          if ($p.ExitCode -ne 0) { throw "Native startup exit $($p.ExitCode)" }
+          $receipt=Get-Content $env:AUTORESEARCH_SMOKE_RECEIPT | ConvertFrom-Json
+          if (!$receipt.ready -or !$receipt.bundled -or $receipt.shell -ne 'tauri') { throw 'Missing native receipt' }
+          $bytes=(Get-ChildItem $dir -File -Recurse | Measure-Object -Property Length -Sum).Sum
+          @{installer_bytes=$installer.Length;installed_bytes=$bytes;sha256=(Get-FileHash $installer.FullName).Hash;native_startup_exit_ms=$watch.ElapsedMilliseconds;receipt=$receipt;commit=$env:GITHUB_SHA}|ConvertTo-Json|Set-Content -Encoding UTF8 tauri-build-receipt.json
+          Get-Content tauri-build-receipt.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: autoresearch-tauri-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            tauri-build-receipt.json

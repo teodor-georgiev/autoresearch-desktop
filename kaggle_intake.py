@@ -21,6 +21,17 @@ def filenames(value):
 class KaggleIntake:
  def __init__(self,ws,repo):
   self.ws=ws;self.repo=Path(repo).resolve();self.root=self.repo/"research_v5";self.jobs=ws.root/"kaggle-intake";self.lock=threading.Lock();self.proc=None
+ def enabled(self,p):
+  with self.ws.db() as c:
+   self.ws.require(c,p);c.execute("CREATE TABLE IF NOT EXISTS optional_integrations(project TEXT NOT NULL,name TEXT NOT NULL,enabled INTEGER NOT NULL,PRIMARY KEY(project,name),FOREIGN KEY(project) REFERENCES projects(id))")
+   r=c.execute("SELECT enabled FROM optional_integrations WHERE project=? AND name='kaggle'",(p,)).fetchone()
+  return bool(r and r[0])
+ def configure(self,p,enabled):
+  if type(enabled) is not bool:raise ValueError("Boolean integration preference required")
+  self.enabled(p)
+  with self.ws.db() as c:
+   c.execute("INSERT INTO optional_integrations VALUES(?,'kaggle',?) ON CONFLICT(project,name) DO UPDATE SET enabled=excluded.enabled",(p,int(enabled)))
+  return {"enabled":enabled}
  def list(self,p):
   with self.ws.db() as c:self.ws.require(c,p)
   rows=[]
@@ -32,6 +43,7 @@ class KaggleIntake:
   return sorted(rows,key=lambda x:x["created"],reverse=True)[:30]
  def start(self,p,competition,files,confirmed):
   if confirmed is not True:raise PermissionError("Confirm official Kaggle intake")
+  if not self.enabled(p):raise PermissionError("Enable optional Kaggle integration first")
   slug=normalize(competition);files=filenames(files)
   with self.ws.db() as c:self.ws.require(c,p)
   if not (self.root/"competition_access_workflow.py").is_file():raise ValueError("Native Kaggle workflow unavailable")

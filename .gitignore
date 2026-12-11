@@ -24,3 +24,8 @@ desktop-dist/
 release-lite/
 
 release-research/
+
+src-tauri/stage/
+src-tauri/target/
+src-tauri/gen/
+tauri-build-probe/

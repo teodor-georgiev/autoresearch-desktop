@@ -58,6 +58,8 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="kaggle.settings":return {"enabled":self.kaggle.enabled(p)}
+  if op=="kaggle.configure":return self.kaggle.configure(p,b["enabled"])
   if op=="kaggle.list":return self.kaggle.list(p)
   if op=="kaggle.start":return self.kaggle.start(p,b["competition"],b.get("files"),b.get("confirmed"))
   if op=="research.list":return self.archive.list(p)

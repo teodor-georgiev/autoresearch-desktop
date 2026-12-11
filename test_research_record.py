@@ -44,6 +44,8 @@ class ResearchTests(unittest.TestCase):
    with self.assertRaises(ValueError):normalize("https://example.org/competitions/fixture-comp")
    with self.assertRaises(ValueError):filenames(["../bad"])
    with self.assertRaises(PermissionError):app.kaggle.start(p,"fixture-comp",["train.csv"],False)
+   with self.assertRaises(PermissionError):app.kaggle.start(p,"fixture-comp",["train.csv"],True)
+   app.kaggle.configure(p,True);self.assertTrue(app.kaggle.enabled(p));self.assertFalse(app.kaggle.enabled(q))
    with patch.dict(os.environ,{"AUTORESEARCH_ENGINE_PYTHON":__import__("sys").executable}):
     r=app.kaggle.start(p,"fixture-comp",["train.csv"],True);self.assertEqual(r["state"],"dispatched")
     self.assertEqual(app.kaggle.proc.wait(timeout=30),0)
