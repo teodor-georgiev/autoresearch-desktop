@@ -23,7 +23,9 @@ class Workbench:
   if op=="init":return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS}
   if op=="project.create":return {"id":self.ws.create_project(b["name"])}
   if op=="project.get":
-   return {"messages":self.ws.messages(p),"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+   history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
+   return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="messages.page":return self.ws.message_page(p,b.get("limit",60),b.get("before"))
   if op=="note.add":return {"id":self.ws.add_message(p,"note",b["text"])}
   if op=="guidance.save":return {"text":self.paper.instructions(p,b["text"])}
   if op=="paper.save":self.paper.save(p,b["paper"]);return {"saved":True}

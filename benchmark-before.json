@@ -1,0 +1,46 @@
+{
+  "runs": [
+    {
+      "load_ms": 6912.23,
+      "message_nodes": 2000,
+      "dom_nodes": 6055,
+      "project_bytes": 1393197,
+      "input_frame_ms": 33.6
+    },
+    {
+      "load_ms": 805.37,
+      "message_nodes": 2000,
+      "dom_nodes": 6055,
+      "project_bytes": 1393197,
+      "input_frame_ms": 33.1
+    },
+    {
+      "load_ms": 924.35,
+      "message_nodes": 2000,
+      "dom_nodes": 6055,
+      "project_bytes": 1393197,
+      "input_frame_ms": 33.2
+    },
+    {
+      "load_ms": 754.45,
+      "message_nodes": 2000,
+      "dom_nodes": 6055,
+      "project_bytes": 1393197,
+      "input_frame_ms": 33.1
+    },
+    {
+      "load_ms": 714.87,
+      "message_nodes": 2000,
+      "dom_nodes": 6055,
+      "project_bytes": 1393197,
+      "input_frame_ms": 33.4
+    }
+  ],
+  "median": {
+    "load_ms": 805.37,
+    "message_nodes": 2000,
+    "dom_nodes": 6055,
+    "project_bytes": 1393197,
+    "input_frame_ms": 33.2
+  }
+}

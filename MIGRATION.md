@@ -17,3 +17,13 @@ P1: package Windows installer including Python runtime strategy, signing and upd
 P2: editable research task controls through explicitly scoped engine API, streaming chat and richer editor features.
 
 Do not promote this development build to the installed application before release checks. No change to the resident engine or its data.
+
+## Frontend optimization — 2026-12-11
+
+Implemented indexed cursor pagination (60 initial messages, up to 200 per request), stable message identity, memoized history, in-memory per-project drafts, project search, collapsible context, refreshed desktop styling and visibility-aware non-overlapping monitor polling. Legacy API calls without a limit still return full history. Existing workspace data format is retained; SQLite creates an additive index.
+
+Matched Chromium benchmark: five runs per version, 2,000 synthetic messages, 1440×920 viewport. Median load 805.37→496.50 ms (38.35% lower); initial project response 1,393,197→42,145 bytes (96.97% lower); message elements 2,000→60; all DOM elements 6,055→429 (92.91% lower). Frame-based input measurement 33.2→33.1 ms, no meaningful difference. Raw receipts: benchmark-before.json and benchmark-after.json. These are local synthetic results, not a production workload or resident-engine speedup. The updated JS bundle is 234.81 KB versus 231.59 KB previously.
+
+Verification: TypeScript/Vite build passed; 21 prior Python/browser tests passed; two new tests passed (cursor order, boundary, project isolation, 125-message recovery, unsaved draft switching and reload after upload, sidebar search and context collapse); two Node checks and native Electron startup passed. No provider charges or production workspace writes.
+
+Backlog update: project-switch and update draft preservation implemented for the current session. Cross-restart draft persistence, full cross-process workspace locking, native installer, live provider calls, full native interaction coverage and actual project workload profiling remain pending. The development branch remains separate from the installed application.
