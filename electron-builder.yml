@@ -51,6 +51,7 @@ extraResources:
       - paper_export.py
       - word_export.py
       - academic_suite.py
+      - literature_agent.py
       - provider_chat.py
       - provider_stream.py
       - connections.py

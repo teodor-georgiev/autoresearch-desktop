@@ -20,12 +20,13 @@ import connections
 from discovery import Discovery
 from updates import Updates
 from academic_suite import AcademicSuite
+from literature_agent import LiteratureAgent
 from word_export import word_export
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws);self.academic=AcademicSuite(self.ws,self.ide,self.discovery,self.thesis)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery;self.updates=Updates(self.ws);self.academic=AcademicSuite(self.ws,self.ide,self.discovery,self.thesis);self.literature=LiteratureAgent(self.ws,self.academic,self.discovery,self.ide)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -122,6 +123,15 @@ class Workbench:
   if op=="thesis.packet.get":return self.thesis.read_packet(p,b["id"])
   if op=="references.ris.import":return self.academic.import_ris(p,b["text"])
   if op=="references.ris.export":return self.academic.export_ris(p)
+  if op=="literature.runs":return self.literature.list(p)
+  if op=="literature.read":return self.literature.read(p,b["id"])
+  if op=="literature.start":return self.literature.start(p,b["query"],b.get("confirmed"))
+  if op=="literature.step":return self.literature.step(p,b["id"],b.get("confirmed"))
+  if op=="literature.synthesize":
+   with self.lock:key=self.keys.get(b["provider"])
+   return self.literature.synthesize(p,b["id"],b["provider"],b["model"],b.get("confirmed"),key)
+  if op=="literature.draft":return self.literature.draft(p,b["id"])
+  if op=="literature.save":return self.literature.save_draft(p,b["id"])
   if op=="review.get":return self.academic.review(p)
   if op=="review.protocol":return self.academic.protocol(p,b["protocol"])
   if op=="review.import":return self.academic.review_import(p,b["search"])

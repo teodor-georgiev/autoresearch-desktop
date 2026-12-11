@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-11",
+  "query": "systematic review qualitative research methods",
+  "mode": "live public sources; isolated temporary project",
+  "openalex": 20,
+  "crossref": 12,
+  "semantic_scholar": {
+    "status": "failed",
+    "http": 429
+  },
+  "unique_candidates": 29,
+  "independently_matched": 11,
+  "metadata_mismatch": 1,
+  "not_checked": 17,
+  "usable_abstracts": 8,
+  "elapsed_seconds": 14.61,
+  "extractive_draft_characters": 17365,
+  "model_inference": "not called",
+  "limitations": "bounded abstract search; independent metadata match is not entailment or validity verification"
+}
