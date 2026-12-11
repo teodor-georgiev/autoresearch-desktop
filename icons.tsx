@@ -17,6 +17,13 @@ const paths:Record<string,React.ReactNode>={
  formula:<path d="M18 4H6l8 8-8 8h12"/>,
  chart:<><path d="M3 3v18h18M7 16l5-6 4 3 5-7"/></>,
  file:<path d="M5 3h9l5 5v13H5zM14 3v5h5"/>,
+ clip:<path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/>,
+ eye:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
+ activity:<path d="M2 12h5l3-7 4 14 3-7h5"/>,
+ agents:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/></>,
+ database:<><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></>,
+ memory:<><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></>,
+ chevron:<path d="m7 10 5 5 5-5"/>,
  shield:<path d="m12 3 8 3v7c0 4-5 7-8 9-3-2-8-5-8-9V6zM8 12l3 3 5-6"/>,
 };
 export function Icon({name,size=18,className=''}:{name:string;size?:number;className?:string}){
