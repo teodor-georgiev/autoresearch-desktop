@@ -1,4 +1,5 @@
 """Regression tests for bounded history and isolated unsaved drafts."""
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,threading,unittest
 from pathlib import Path
 from desktop_bridge import ReactServer
@@ -49,17 +50,17 @@ class HistoryTests(unittest.TestCase):
        self.assertEqual(page.locator(".message").count(),125)
        page.get_by_role("textbox",name="Research message").fill("Unsaved Alpha chat")
        page.locator(".context textarea").fill("Unsaved Alpha guidance")
-       page.get_by_role("button",name="Paper studio").click()
+       open_workspace_tool(page,"Paper studio")
        page.locator(".content label textarea").first.fill("Unsaved Alpha paper")
        page.get_by_role("button",name="Beta",exact=True).click()
        page.locator(".content label textarea").first.wait_for()
-       page.get_by_role("button",name="Chat",exact=True).click()
+       open_workspace_tool(page,"Chat")
        page.get_by_role("textbox",name="Research message").fill("Beta only")
        page.get_by_role("button",name="Alpha",exact=True).click()
        page.get_by_text("History 124",exact=True).wait_for(state="attached")
        self.assertEqual(page.get_by_role("textbox",name="Research message").input_value(),"Unsaved Alpha chat")
        self.assertEqual(page.locator(".context textarea").input_value(),"Unsaved Alpha guidance")
-       page.get_by_role("button",name="Paper studio").click()
+       open_workspace_tool(page,"Paper studio")
        self.assertEqual(page.locator(".content label textarea").first.input_value(),"Unsaved Alpha paper")
        page.locator("input[type=file]").set_input_files({"name":"note.txt","mimeType":"text/plain","buffer":b"test"})
        page.get_by_text("note.txt",exact=True).wait_for()

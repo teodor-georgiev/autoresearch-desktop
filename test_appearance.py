@@ -1,4 +1,5 @@
 """Check theme persistence, system preference, research navigation and screenshots."""
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,threading,unittest,os
 from pathlib import Path
 from workbench_api import Workbench
@@ -45,7 +46,7 @@ class AppearanceTests(unittest.TestCase):
         page.get_by_role("button",name="Set research brief").click()
         expect(page.get_by_text("1/1 pages indexed",exact=False)).to_be_visible()
         if folder:page.screenshot(path=str(Path(folder)/f"{theme}-thesis.png"))
-        page.get_by_role("button",name="Chat",exact=True).click()
+        open_workspace_tool(page,"Chat")
        self.assertEqual(Workbench(root/"ws",root/"engine").call("appearance.get",{})["theme"],"dark")
        page.reload();expect(page.locator("html")).to_have_attribute("data-theme","dark")
        page.get_by_role("combobox",name="Appearance theme").select_option("system")

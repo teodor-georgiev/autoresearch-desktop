@@ -1,3 +1,4 @@
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,unittest,threading,time,json,sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -39,7 +40,7 @@ class StreamingTests(unittest.TestCase):
        self.assertEqual([m["role"] for m in app.ws.messages(project)],["user"])
        page.get_by_text("First chunk and final.",exact=True).wait_for()
        self.assertEqual([m["role"] for m in app.ws.messages(project)],["user","assistant"])
-       page.get_by_role("button",name="Tasks",exact=True).click()
+       open_workspace_tool(page,"Tasks")
        page.get_by_text("Connect an existing research engine",exact=False).wait_for()
       finally:browser.close()
     finally:srv.shutdown();thread.join(5)

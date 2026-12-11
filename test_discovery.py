@@ -1,4 +1,5 @@
 """Discovery, international settings and agent search receipt verification."""
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,unittest,threading,os,json
 from pathlib import Path
 from unittest.mock import patch
@@ -49,15 +50,15 @@ class DiscoveryTests(unittest.TestCase):
      b=pw.chromium.launch(headless=True)
      try:
       page=b.new_page(viewport={"width":1440,"height":920});page.goto(f"http://127.0.0.1:{srv.server_port}/#{self.app.token}")
-      page.get_by_role("button",name="Research IDE",exact=True).click();page.get_by_role("button",name="Literature",exact=True).click()
+      open_workspace_tool(page,"Research IDE");page.get_by_role("button",name="Literature",exact=True).click()
       page.get_by_role("textbox",name="Research search query").fill("forecasting")
       page.locator(".discovery").get_by_role("button",name="Search",exact=True).click()
       expect(page.get_by_text("Forecasting validation",exact=True)).to_be_visible(timeout=20000)
       page.get_by_role("button",name="Save citation",exact=True).click();expect(page.get_by_role("button",name="Saved",exact=True)).to_be_visible()
       page.get_by_role("button",name="Providers",exact=True).click()
       select=page.get_by_role("combobox",name="Interface language");expect(select.locator("option")).to_have_count(30)
-      select.select_option("ja");expect(page.get_by_role("button",name="チャット",exact=True)).to_be_visible()
-      page.reload();expect(page.get_by_role("button",name="チャット",exact=True)).to_be_visible()
+      select.select_option("ja");expect(page.get_by_role("button",name="研究エージェント",exact=True)).to_be_visible()
+      page.reload();expect(page.get_by_role("button",name="研究エージェント",exact=True)).to_be_visible()
      finally:b.close()
    finally:srv.shutdown();t.join(5)
 if __name__=="__main__":unittest.main()

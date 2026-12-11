@@ -1,4 +1,5 @@
 """Thesis context: scan, recover, retrieve, select, and use model evidence."""
+from browser_navigation_fixture import open_workspace_tool
 import json,tempfile,threading,unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -79,7 +80,7 @@ class ThesisTests(unittest.TestCase):
      try:
       page=b.new_page();page.goto(f"http://127.0.0.1:{srv.server_port}/#{self.app.token}")
       page.get_by_role("button",name="Thesis A",exact=True).click()
-      page.get_by_role("button",name="Thesis context",exact=True).click()
+      open_workspace_tool(page,"Thesis context")
       page.get_by_role("textbox",name="Thesis title / topic").fill("Forecasting thesis")
       page.get_by_role("textbox",name="Purpose and intended contribution").fill("Test temporal robustness")
       page.get_by_role("button",name="Save research brief").click();expect(page.locator("header small")).to_have_text("Saved / ready")

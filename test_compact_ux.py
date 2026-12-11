@@ -1,4 +1,5 @@
 """Measure compact research UX against a reproducible synthetic workspace."""
+from browser_navigation_fixture import open_workspace_tool
 import json,os,tempfile,threading,unittest
 from pathlib import Path
 from workbench_api import Workbench
@@ -50,7 +51,7 @@ class CompactUX(unittest.TestCase):
        page.get_by_role("button",name="Datasets",exact=True).click()
        expect(page.get_by_role("textbox",name="Dataset name")).to_be_visible()
        if folder:page.screenshot(path=str(Path(folder)/"datasets.png"))
-       page.get_by_role("button",name="Paper studio",exact=True).click()
+       open_workspace_tool(page,"Paper studio")
        expect(page.locator(".content label textarea").first).to_be_visible()
        if folder:page.screenshot(path=str(Path(folder)/"paper.png"))
        self.assertEqual(errors,[])

@@ -1,3 +1,4 @@
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,threading,unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -34,7 +35,7 @@ class ReactBrowser(unittest.TestCase):
        page.get_by_placeholder("Session API key").fill("fixture-key")
        page.get_by_role("button",name="Connect key").click()
        page.get_by_text("Key available · not tested",exact=False).first.wait_for()
-       page.get_by_role("button",name="Chat",exact=True).click()
+       open_workspace_tool(page,"Chat")
        page.get_by_role("textbox",name="Research message").fill("Synthetic request")
        page.get_by_role("checkbox",name="Stream").uncheck()
        with patch("workbench_api.send",return_value="Mock reply") as mocked:
@@ -42,17 +43,17 @@ class ReactBrowser(unittest.TestCase):
         page.get_by_role("button",name="Send message").click()
         page.get_by_text("Mock reply",exact=True).wait_for()
         assert mocked.call_count==1
-       page.get_by_role("button",name="Paper studio").click()
+       open_workspace_tool(page,"Paper studio")
        page.locator(".content label textarea").first.fill("Migration paper")
        page.get_by_role("button",name="Save draft").click()
        with page.expect_download() as dl:page.get_by_role("button",name="Export PDF").click()
        dl.value.save_as(root/"paper.pdf");assert (root/"paper.pdf").read_bytes().startswith(b"%PDF-")
-       page.get_by_role("button",name="Research library").click()
+       open_workspace_tool(page,"Research library")
        page.locator(".content select").first.select_option("MAE")
        page.get_by_role("button",name="Add equation").click()
        page.get_by_role("button",name="Preview",exact=True).click()
        page.get_by_role("img",name="Asset preview").wait_for()
-       page.get_by_role("button",name="Experiments").click()
+       open_workspace_tool(page,"Experiments")
        page.get_by_text("Verified experiments",exact=True).wait_for()
        page.reload();page.get_by_text("Mock reply",exact=True).wait_for()
        assert not errors,errors

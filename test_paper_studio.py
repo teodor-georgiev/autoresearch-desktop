@@ -1,3 +1,4 @@
+from browser_navigation_fixture import open_workspace_tool
 import tempfile,unittest,zipfile
 from pathlib import Path
 from workspace import Workspace
@@ -80,7 +81,7 @@ class TestPaper(unittest.TestCase):
      try:
       page=b.new_page();page.goto(f"http://127.0.0.1:{srv.server_port}/#{app.token}")
       page.get_by_role("button",name="A",exact=True).click()
-      page.get_by_role("button",name="Paper studio",exact=True).click()
+      open_workspace_tool(page,"Paper studio")
       page.get_by_label("body",exact=True).fill("Evidence (Smith, 2020).")
       page.get_by_role("button",name="Check missing references").click()
       expect(page.get_by_text("1 missing / 1 recognized citation occurrences")).to_be_visible()

@@ -1,4 +1,5 @@
 """Offline functional and browser tests for research IDE."""
+from browser_navigation_fixture import open_workspace_tool
 import base64,hashlib,json,sys,tempfile,threading,unittest,os
 from pathlib import Path
 from unittest.mock import patch
@@ -105,7 +106,7 @@ class IDETests(unittest.TestCase):
      b=pw.chromium.launch(headless=True)
      try:
       page=b.new_page(viewport={"width":1440,"height":920});page.goto(f"http://127.0.0.1:{srv.server_port}/#{self.app.token}")
-      page.get_by_role("button",name="Research IDE",exact=True).click()
+      open_workspace_tool(page,"Research IDE")
       page.get_by_role("textbox",name="Artifact name").fill("forecast.py")
       page.get_by_role("textbox",name="Artifact body").fill("print(42)")
       page.get_by_role("button",name="Save revision").click()

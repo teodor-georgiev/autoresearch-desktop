@@ -1,4 +1,5 @@
 """Offline integration of native goal links, archives, PDFs, and Kaggle intake."""
+from browser_navigation_fixture import open_workspace_tool
 import base64,json,sqlite3,tempfile,threading,unittest,time,os
 from contextlib import closing
 from pathlib import Path
@@ -73,7 +74,7 @@ class ResearchTests(unittest.TestCase):
       b=pw.chromium.launch(headless=True)
       try:
        page=b.new_page(accept_downloads=True);page.goto(f"http://127.0.0.1:{srv.server_port}/#{app.token}")
-       page.get_by_role("button",name="Research record").click()
+       open_workspace_tool(page,"Research record")
        page.get_by_role("combobox",name="Link native goal").select_option(G)
        page.get_by_role("button",name="Link goal",exact=True).click()
        page.get_by_role("button",name="Save experiment snapshot").click()

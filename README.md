@@ -67,3 +67,6 @@ Select OpenRouter in model connections and use a session API key or OPENROUTER_A
 
 ### Optional statistical R runtime
 Use the same coding agents and versioned Research IDE to write .R scripts. To enable bounded isolated R execution, configure AUTORESEARCH_R_SANDBOX_IMAGE with a trusted, locally pre-pulled R image pinned by sha256 digest (with Rscript available). R is optional; Python uses its existing separate image. The app does not download images, install packages, or run R on the host. Existing container resource and network limits apply.
+
+### Academic workflow navigation
+Five primary destinations: Discover (literature and institutional access), Understand (research brief, document evidence and source context), Analyze (statistics, code, figures, Jupyter), Write (manuscript, citations and exports), Research agent (chat and research activity). Providers and Settings are separate; All tools and Ctrl+K retain every previous workspace destination. Primary labels are localized in the 30 supported languages; detailed research controls still use English.

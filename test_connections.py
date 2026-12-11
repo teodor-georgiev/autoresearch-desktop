@@ -1,4 +1,5 @@
 """Verify external login boundaries, authenticated read imports and library access."""
+from browser_navigation_fixture import open_workspace_tool
 import base64,hashlib,tempfile,threading,unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -76,7 +77,7 @@ class ConnectionsTests(unittest.TestCase):
        page.get_by_role("button",name="Worldwide institution directory",exact=True).click()
        expect(page.locator("header small")).to_have_text("Saved / ready")
        self.assertEqual(opened.call_args.args[0],connections.LINKS["ror"])
-       page.get_by_role("button",name="Research IDE",exact=True).click()
+       open_workspace_tool(page,"Research IDE")
        page.get_by_role("button",name="GitHub",exact=True).click()
        expect(page.get_by_role("checkbox",name="Use authorized GitHub CLI account")).to_have_count(2)
        page.get_by_role("button",name="Literature",exact=True).click()
