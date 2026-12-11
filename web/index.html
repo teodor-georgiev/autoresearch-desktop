@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AutoResearch Workbench</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/app.js"></script></head>
+<body><div id="shell">
+<aside class="sidebar"><div class="brand"><div class="brandmark">A<span>✳</span></div><div>AutoResearch<small>WORKBENCH</small></div></div>
+<div class="nav-label">WORKSPACE</div><nav id="nav"><button data-view="chat" class="selected"><span class="nav-icon">◫</span> Research chat</button><button data-view="paper"><span class="nav-icon">▤</span> Paper studio</button><button data-view="library"><span class="nav-icon">∑</span> Research library</button><button data-view="monitor"><span class="nav-icon">⌁</span> Experiments</button><button data-view="providers"><span class="nav-icon">⊙</span> Providers</button></nav>
+<div class="nav-label projects-label">PROJECTS<button id="new-project" title="New project">+</button></div><div id="projects"></div>
+<div class="sidebar-foot"><span class="dot"></span> Local workspace <small>Private by default</small><button id="exit">Close local service</button></div></aside>
+<div class="workspace"><header class="topbar"><div class="crumb"><span>Workspace</span><span class="sep">/</span><strong id="project-name">No project</strong></div><div class="top-actions"><span id="status-chip" class="chip"><i></i>Local session</span><button id="context-toggle" title="Toggle project context">◫</button></div></header>
+<main id="main" tabindex="-1"></main><footer class="footer"><span><span class="dot"></span> Local storage</span><span id="notice" role="status">Ready</span><span>Workbench · Preview</span></footer></div>
+<aside id="context" class="context"><div class="context-head"><strong>Project context</strong><span>LOCAL</span></div><div id="context-content"></div></aside></div>
+<dialog id="modal"><form id="modal-form"><div id="modal-content"></div><div class="modal-actions"><button type="button" class="secondary" id="cancel-modal">Cancel</button><button type="submit" class="primary" id="confirm-modal">Save</button></div></form></dialog><div id="toast" role="status"></div>
+</body></html>

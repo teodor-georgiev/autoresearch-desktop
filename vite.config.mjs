@@ -1,0 +1,2 @@
+import {defineConfig} from 'vite';
+export default defineConfig({build:{outDir:'web-react',emptyOutDir:true,rollupOptions:{output:{entryFileNames:'app.js',chunkFileNames:'[name].js',assetFileNames:'style[extname]'}}}});

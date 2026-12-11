@@ -9,3 +9,8 @@ workspace/
 files/
 runs/
 installation.json
+
+node_modules/
+web-react/
+*.bak.*
+smoke-workspace-*/

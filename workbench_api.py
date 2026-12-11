@@ -1,0 +1,90 @@
+"""Local-only workbench API; reuse the existing workspace and research journal."""
+import base64, hmac, json, os, re, secrets, tempfile, threading
+from pathlib import Path
+from workspace import Workspace
+from paper_store import PaperStore, FORMULAS
+from paper_export import latex_source, export_pdf, export_bundle, plot_png, equation_png
+from provider_chat import PROFILES, availability, send
+from console_data import read_snapshot
+
+class Workbench:
+ def __init__(self,workspace,repo):
+  self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
+  self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
+ def authorized(self,host,origin,token,port):
+  expected=f"127.0.0.1:{port}"
+  return host==expected and origin=="http://"+expected and isinstance(token,str) and hmac.compare_digest(token,self.token)
+ def providers(self):
+  with self.lock:
+   return [{"name":p,"model":v["model"],"paid":v["paid"],"environment":v["environment"],"state":self.states.get(p,"Key available · not tested" if p in self.keys or v["key_present"] else "Not connected")} for p,v in availability().items()]
+ def call(self,op,b):
+  if not isinstance(b,dict):raise ValueError("Invalid request")
+  p=b.get("project")
+  if op=="init":return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS}
+  if op=="project.create":return {"id":self.ws.create_project(b["name"])}
+  if op=="project.get":
+   return {"messages":self.ws.messages(p),"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="note.add":return {"id":self.ws.add_message(p,"note",b["text"])}
+  if op=="guidance.save":return {"text":self.paper.instructions(p,b["text"])}
+  if op=="paper.save":self.paper.save(p,b["paper"]);return {"saved":True}
+  if op=="formula.add":return {"id":self.paper.add_formula(p,b["name"],b["latex"])}
+  if op=="graph.add":return {"id":self.paper.add_graph(p,b["name"],b["chart"],b["csv"])}
+  if op=="library.remove":self.paper.remove(p,b["id"]);return {"removed":True}
+  if op=="library.preview":
+   for x in self.paper.formulas(p):
+    if x["id"]==b["id"]:return {"data":base64.b64encode(equation_png(x["latex"])).decode()}
+   for x in self.paper.graphs(p):
+    if x["id"]==b["id"]:return {"data":base64.b64encode(plot_png(x)).decode()}
+   raise ValueError("Item not found")
+  if op=="paper.export":
+   d=(self.paper.load(p),self.paper.formulas(p),self.paper.graphs(p));fmt=b["format"]
+   if fmt=="tex":data=latex_source(*d).encode()
+   elif fmt in ("pdf","zip"):
+    with tempfile.TemporaryDirectory() as t:
+     path=Path(t)/("paper."+fmt);(export_pdf if fmt=="pdf" else export_bundle)(path,*d);data=path.read_bytes()
+   else:raise ValueError("Unsupported export")
+   return {"name":"paper."+fmt,"data":base64.b64encode(data).decode()}
+  if op=="attachment.add":
+   n=b["name"]
+   if not isinstance(n,str) or not 1<=len(n)<=180 or n in (".","..") or re.search(r'[\\/:*?"<>|\x00-\x1f]',n) or n[-1] in ". ":raise ValueError("Invalid attachment name")
+   data=base64.b64decode(b["data"],validate=True)
+   if len(data)>25*1024*1024:raise ValueError("File exceeds 25 MiB")
+   with tempfile.TemporaryDirectory() as d:
+    path=Path(d)/n;path.write_bytes(data);q=self.ws.upload(p,path)
+   return {"id":q}
+  if op=="attachment.preview":return {"text":self.ws.preview(p,b["id"])}
+  if op=="providers":return self.providers()
+  if op in ("provider.key","provider.forget"):
+   name=b["provider"]
+   if name not in PROFILES:raise ValueError("Unknown provider")
+   with self.lock:
+    if op=="provider.key":
+     k=b["key"].strip()
+     if not 1<=len(k)<=4096 or any(ord(c)<32 for c in k):raise ValueError("Invalid key")
+     self.keys[name]=k
+    else:self.keys.pop(name,None)
+    self.states.pop(name,None)
+   return self.providers()
+  if op=="chat.send":
+   if b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
+   name=b["provider"];text=b["text"];model=b["model"]
+   if name not in PROFILES:raise ValueError("Unknown provider")
+   if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
+   try:
+    with self.lock:key=self.keys.get(name)
+    self.ws.add_message(p,"user",text,name)
+    try:reply=send(name,model,text,True,session_key=key)
+    except Exception as e:
+     msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider HTTP ","Provider network failure","Missing ")) else type(e).__name__
+     with self.lock:self.states[name]="Request failed · "+msg
+     self.ws.add_message(p,"error",msg,name)
+     return {"ok":False,"message":msg}
+    self.ws.add_message(p,"assistant",reply,name)
+    with self.lock:self.states[name]="Response verified"
+    return {"ok":True}
+   finally:self.busy.release()
+  if op=="monitor":
+   s=read_snapshot(self.repo)
+   # Do not expose raw paths or unbounded internal trace data.
+   return {k:s[k] for k in ("state","alive","pid","trial","heartbeat","elapsed","remaining","duration","results","advisors","events","logs","warnings")}
+  raise ValueError("Unknown operation")
