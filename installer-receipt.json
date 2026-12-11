@@ -1,0 +1,11 @@
+﻿{
+    "tests_passed":  29,
+    "python_required":  true,
+    "unsigned":  true,
+    "packaged_smoke_exit":  0,
+    "packaged_backend_hash_parity":  true,
+    "commit":  "8b1d711807fbb4ac4d9357d8eb93ca6b1a117327",
+    "bytes":  122199825,
+    "sha256":  "879E92DC0E5D721C46D70E6C0C57914106C701B1203075138A26AA9533D8F07E",
+    "file":  "AutoResearch-Workbench-0.1.0-Setup.exe"
+}
