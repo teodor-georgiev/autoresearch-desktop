@@ -1,0 +1,14 @@
+{
+  "commit": "1171b4d570e8ff919f700e04eeabbb3f61fe885f",
+  "github_run": 48709957974,
+  "installer_bytes": 29510841,
+  "installed_bytes": 133814517,
+  "sha256": "0F37A349459B591236A4784B1FA39AAC1440815D7A4371D24B9B9F2F5E35EB78",
+  "receipt": {
+    "ready": true,
+    "shell": "tauri",
+    "bundled": true
+  },
+  "native_startup_exit_ms": 7195,
+  "notes": "CI installation and native startup, not matched desktop startup comparison"
+}

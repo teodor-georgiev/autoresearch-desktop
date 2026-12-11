@@ -25,10 +25,12 @@ class TaskControl:
                 try:job=json.loads(paths[0].read_text())
                 except (OSError,ValueError):pass
         return {"available":True,"goals":out,"job":job}
-    def start(self,goal,budget,confirmed,project=None):
+    def start(self,goal,budget,confirmed,project=None,lanes=1):
         if confirmed is not True:raise PermissionError("Confirm native task execution")
         if not isinstance(goal,str) or not re.fullmatch("[a-f0-9]{64}",goal):raise ValueError("Invalid goal")
         if type(budget) is not int or not 1<=budget<=5:raise ValueError("Budget must be 1–5 tasks")
+        if type(lanes) is not int or lanes not in (1,2):raise ValueError("Native engine supports 1–2 worker lanes")
+        lanes=min(lanes,budget)
         with self.lock:
             if self.proc and self.proc.poll() is None:raise ValueError("A Workbench task batch is already active")
             previous=self.list().get("job")
@@ -36,7 +38,9 @@ class TaskControl:
                 raise ValueError("Unreconciled previous batch; inspect its receipt before starting another")
             if read_snapshot(self.repo)["alive"]:raise ValueError("Resident research is active; use its own scheduler")
             import psutil
-            if psutil.virtual_memory().available<5*2**30 or psutil.cpu_percent(.25)>80:raise ValueError("Insufficient desktop resources")
+            ram=psutil.virtual_memory().available;cpu=psutil.cpu_percent(.25)
+            if ram<5*2**30 or cpu>80:raise ValueError("Insufficient desktop resources")
+            if lanes>1 and (ram<8*2**30 or cpu>65 or (psutil.cpu_count() or 1)<4):lanes=1
             if not (self.root/"goals.py").is_file() or not self.db.is_file():raise ValueError("Native goal engine unavailable")
             with closing(sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True,timeout=2)) as c:
                 if not c.execute("SELECT 1 FROM goals WHERE id=?",(goal,)).fetchone():raise ValueError("Unknown goal")
@@ -45,7 +49,7 @@ class TaskControl:
             # Only registered, pre-admitted nodes; no paid planner or shell input.
             self.receipts.mkdir(parents=True,exist_ok=True)
             job=__import__("uuid").uuid4().hex;receipt=self.receipts/(job+".json")
-            payload={"id":job,"goal":goal,"budget":budget,"state":"starting","created":time.time()}
+            payload={"id":job,"goal":goal,"budget":budget,"lanes":lanes,"state":"starting","created":time.time()}
             if project is not None:payload["project"]=project
             receipt.write_text(json.dumps(payload))
             py=os.environ.get("AUTORESEARCH_ENGINE_PYTHON") or sys.executable
@@ -56,7 +60,7 @@ class TaskControl:
                 self.proc=subprocess.Popen([py,str(script),str(self.root),goal,str(budget),str(receipt)],cwd=self.root,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
             except OSError:
                 payload.update(state="failed",reason="Launch failed");receipt.write_text(json.dumps(payload));raise ValueError("Native worker launch failed")
-            return {"id":job,"pid":self.proc.pid,"state":"dispatched"}
+            return {"id":job,"pid":self.proc.pid,"state":"dispatched","lanes":lanes}
     def stop_resident(self,confirmed):
         if confirmed is not True:raise PermissionError("Confirm cooperative stop")
         snap=read_snapshot(self.repo)

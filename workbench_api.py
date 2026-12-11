@@ -10,11 +10,13 @@ from provider_stream import stream
 from task_control import TaskControl
 from research_archive import ResearchArchive
 from kaggle_intake import KaggleIntake
+from research_live import ResearchLive
+from provider_chat import efforts
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -26,14 +28,14 @@ class Workbench:
   if not isinstance(b,dict) or b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
   p=b["project"];name=b["provider"];text=b["text"];model=b["model"]
   from provider_chat import build_request
-  build_request(name,model,text)
+  effort=b.get('effort','default');build_request(name,model,text,effort)
   if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
   try:
    with self.lock:key=self.keys.get(name)
    self.ws.add_message(p,"user",text,name)
    reply=[];size=0
    try:
-    for chunk in stream(name,model,text,session_key=key):
+    for chunk in stream(name,model,text,session_key=key,**({'effort':effort} if effort!='default' else {})):
      size+=len(chunk)
      if size>50000:raise ValueError("Response too large")
      reply.append(chunk);yield {"type":"delta","text":chunk}
@@ -58,6 +60,18 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="research.activity":return self.live.activity(p,b.get("after"))
+  if op=="agents.list":return self.live.profiles(p)
+  if op=="agents.save":return self.live.save_profile(p,b["role"],b["provider"],b["model"],b.get("effort","default"))
+  if op=="agents.efforts":return efforts(b.get("provider"),b.get("model"))
+  if op=="datasets.list":return self.live.datasets(p)
+  if op=="datasets.add":return self.live.add_dataset(p,b)
+  if op=="agents.review":
+   if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
+   try:
+    with self.lock:keys=dict(self.keys)
+    return self.live.review(p,b["roles"],b["text"],b.get("confirmed"),keys,b.get("include_memory",False))
+   finally:self.busy.release()
   if op=="kaggle.settings":return {"enabled":self.kaggle.enabled(p)}
   if op=="kaggle.configure":return self.kaggle.configure(p,b["enabled"])
   if op=="kaggle.list":return self.kaggle.list(p)
@@ -123,7 +137,7 @@ class Workbench:
    try:
     with self.lock:key=self.keys.get(name)
     self.ws.add_message(p,"user",text,name)
-    try:reply=send(name,model,text,True,session_key=key)
+    try:reply=send(name,model,text,True,session_key=key,**({'effort':b['effort']} if b.get('effort','default')!='default' else {}))
     except Exception as e:
      msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider HTTP ","Provider network failure","Missing ")) else type(e).__name__
      with self.lock:self.states[name]="Request failed · "+msg
@@ -138,7 +152,7 @@ class Workbench:
    if p is not None:
     if b.get("confirmed") is not True:raise PermissionError("Confirm native task execution")
     self.archive.link(p,b["goal"])
-   return self.tasks.start(b["goal"],b["budget"],b.get("confirmed"),p)
+   return self.tasks.start(b["goal"],b["budget"],b.get("confirmed"),p,b.get("lanes",1))
   if op=="tasks.stop_resident":return self.tasks.stop_resident(b.get("confirmed"))
   if op=="monitor":
    s=read_snapshot(self.repo)

@@ -25,8 +25,8 @@ def parse_sse(lines,provider):
             if isinstance(text,str) and text:yield text
     if not finished:raise RuntimeError("Provider stream ended without completion")
 
-def stream(provider,model,prompt,session_key=None):
-    req=build_request(provider,model,prompt);req["body"]["stream"]=True
+def stream(provider,model,prompt,session_key=None,effort="default"):
+    req=build_request(provider,model,prompt,effort);req["body"]["stream"]=True
     key=(session_key if session_key is not None else os.environ.get(PROFILES[provider]["env"],"")).strip()
     if not key:raise RuntimeError("Missing "+PROFILES[provider]["env"])
     headers={"Content-Type":"application/json","Accept":"text/event-stream"}

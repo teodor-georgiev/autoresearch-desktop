@@ -16,7 +16,8 @@ class Handler(BaseHTTPRequestHandler):
   self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
   self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Referrer-Policy","no-referrer")
   self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
-  self.end_headers();self.wfile.write(data)
+  try:self.end_headers();self.wfile.write(data)
+  except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):self.close_connection=True
  def result(self,status,v):self.respond(status,json.dumps(v,ensure_ascii=False,allow_nan=False).encode())
  def valid_host(self):return self.headers.get("Host")==f"127.0.0.1:{self.server.server_port}"
  def do_GET(self):

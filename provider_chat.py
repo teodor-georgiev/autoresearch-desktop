@@ -4,12 +4,20 @@ PROFILES={
  "OpenAI":{"env":"OPENAI_API_KEY","url":"https://api.openai.com/v1/chat/completions","model":"gpt-4.1-mini","paid":True},
  "Claude":{"env":"ANTHROPIC_API_KEY","url":"https://api.anthropic.com/v1/messages","model":"claude-sonnet-4-6","paid":True},
  "Muse Ember":{"env":"OPENROUTER_API_KEY","url":"https://openrouter.ai/api/v1/chat/completions","model":"meta/muse-ember-1.1:free","paid":False}}
-def build_request(provider,model,prompt):
+def efforts(provider,model):
+ if provider=="OpenAI" and model in ("o3","o4-mini","gpt-5","gpt-5-mini","gpt-5-nano"):return ["default","low","medium","high"]
+ if provider=="Claude" and model in ("claude-sonnet-4-6","claude-opus-4-6"):return ["default","low","medium","high"]
+ return ["default"]
+def build_request(provider,model,prompt,effort="default"):
  if provider not in PROFILES or not isinstance(model,str) or not re.fullmatch(r"[a-zA-Z0-9._:/-]{1,120}",model):raise ValueError("Invalid provider or model")
  if not isinstance(prompt,str) or not 1<=len(prompt)<=40000:raise ValueError("Prompt must have 1–40,000 characters.")
  if provider=="Muse Ember" and model!=PROFILES[provider]["model"]:raise ValueError("Only the configured free Muse model is allowed")
  profile=PROFILES[provider]
  body={"model":model,"messages":[{"role":"user","content":prompt}],("max_tokens" if provider=="Claude" else "max_completion_tokens"):1500}
+ if effort not in efforts(provider,model):raise ValueError("Unsupported reasoning effort for this model")
+ if effort!="default":
+  if provider=="Claude":body.update(thinking={"type":"adaptive","display":"omitted"},output_config={"effort":effort},max_tokens=4096)
+  else:body.update(reasoning_effort=effort,max_completion_tokens=4096)
  return {"url":profile["url"],"provider":provider,"body":body}
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*a,**kw):raise ValueError("Redirect refused")
@@ -25,8 +33,8 @@ def request(req,key):
   return json.loads(b)
  except urllib.error.HTTPError as e:raise RuntimeError("Provider HTTP "+str(e.code)) from None
  except urllib.error.URLError:raise RuntimeError("Provider network failure") from None
-def send(provider,model,prompt,confirmed,transport=request,session_key=None):
- req=build_request(provider,model,prompt)
+def send(provider,model,prompt,confirmed,transport=request,session_key=None,effort="default"):
+ req=build_request(provider,model,prompt,effort)
  if not confirmed:raise PermissionError("Explicit send confirmation required")
  key=(session_key if session_key is not None else os.environ.get(PROFILES[provider]["env"],"")).strip()
  if not key:raise RuntimeError("Missing "+PROFILES[provider]["env"])

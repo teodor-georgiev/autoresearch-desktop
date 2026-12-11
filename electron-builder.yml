@@ -53,6 +53,7 @@ extraResources:
       - provider_stream.py
       - task_control.py
       - research_archive.py
+      - research_live.py
       - pdf_preview.py
       - kaggle_intake.py
       - kaggle_worker.py
