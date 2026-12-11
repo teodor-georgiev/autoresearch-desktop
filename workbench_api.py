@@ -14,12 +14,13 @@ from research_live import ResearchLive
 from research_ide import ResearchIDE
 from sandbox_runner import SandboxRunner
 from ide_agent import IDEAgent
+from thesis_context import ThesisContext
 from provider_chat import efforts
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -31,14 +32,14 @@ class Workbench:
   if not isinstance(b,dict) or b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
   p=b["project"];name=b["provider"];text=b["text"];model=b["model"]
   from provider_chat import build_request
-  effort=b.get('effort','default');build_request(name,model,text,effort)
+  effort=b.get('effort','default');prompt=self.thesis.compose(p,text,b.get('context_id'));build_request(name,model,prompt,effort)
   if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
   try:
    with self.lock:key=self.keys.get(name)
    self.ws.add_message(p,"user",text,name)
    reply=[];size=0
    try:
-    for chunk in stream(name,model,text,session_key=key,**({'effort':effort} if effort!='default' else {})):
+    for chunk in stream(name,model,prompt,session_key=key,**({'effort':effort} if effort!='default' else {})):
      size+=len(chunk)
      if size>50000:raise ValueError("Response too large")
      reply.append(chunk);yield {"type":"delta","text":chunk}
@@ -63,12 +64,18 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="thesis.status":return self.thesis.status(p)
+  if op=="thesis.brief":return self.thesis.save_brief(p,b["brief"])
+  if op=="thesis.scan":return self.thesis.scan(p,b["attachment"])
+  if op=="thesis.search":return self.thesis.search(p,b["query"])
+  if op=="thesis.packet":return self.thesis.packet(p,b.get("selection",[]),b.get("query",""))
+  if op=="thesis.packet.get":return self.thesis.read_packet(p,b["id"])
   if op=="ide.plans":return self.ide_agent.list(p)
   if op=="ide.plan":
    if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
    try:
     with self.lock:keys=dict(self.keys)
-    return self.ide_agent.propose(p,b["role"],b["text"],b.get("confirmed"),keys)
+    return self.ide_agent.propose(p,b["role"],self.thesis.compose(p,b["text"],b.get("context_id")),b.get("confirmed"),keys)
    finally:self.busy.release()
   if op=="ide.apply":return self.ide_agent.apply(p,b["id"],b.get("confirmed"))
   if op=="ide.list":return self.ide.list(p)
@@ -99,7 +106,7 @@ class Workbench:
    if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
    try:
     with self.lock:keys=dict(self.keys)
-    return self.live.review(p,b["roles"],b["text"],b.get("confirmed"),keys,b.get("include_memory",False))
+    return self.live.review(p,b["roles"],self.thesis.compose(p,b["text"],b.get("context_id")),b.get("confirmed"),keys,b.get("include_memory",False))
    finally:self.busy.release()
   if op=="kaggle.settings":return {"enabled":self.kaggle.enabled(p)}
   if op=="kaggle.configure":return self.kaggle.configure(p,b["enabled"])
@@ -166,7 +173,7 @@ class Workbench:
    try:
     with self.lock:key=self.keys.get(name)
     self.ws.add_message(p,"user",text,name)
-    try:reply=send(name,model,text,True,session_key=key,**({'effort':b['effort']} if b.get('effort','default')!='default' else {}))
+    try:reply=send(name,model,self.thesis.compose(p,text,b.get("context_id")),True,session_key=key,**({'effort':b['effort']} if b.get('effort','default')!='default' else {}))
     except Exception as e:
      msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider HTTP ","Provider network failure","Missing ")) else type(e).__name__
      with self.lock:self.states[name]="Request failed · "+msg

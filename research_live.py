@@ -121,7 +121,7 @@ class ResearchLive:
  def review(self,p,roles,prompt,confirmed,keys,include_memory=False):
   if confirmed is not True:raise PermissionError("Confirm parallel provider calls")
   if not isinstance(roles,list) or not 2<=len(roles)<=4 or any(r not in ROLES for r in roles) or len(set(roles))!=len(roles):raise ValueError("Select 2–4 distinct agents")
-  if not isinstance(prompt,str) or not 1<=len(prompt)<=24000:raise ValueError("Invalid review prompt")
+  if not isinstance(prompt,str) or not 1<=len(prompt)<=30000:raise ValueError("Invalid review prompt")
   profiles={r["role"]:r for r in self.profiles(p)}
   evidence=""
   if include_memory is True:

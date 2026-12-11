@@ -27,7 +27,7 @@ class IDEAgent:
    self.ws.require(c,p);return [{**dict(r),"actions":json.loads(r["actions"]),"receipts":json.loads(r["receipts"])} for r in c.execute("SELECT * FROM ide_plans WHERE project=? ORDER BY created DESC LIMIT 20",(p,))]
  def propose(self,p,role,prompt,confirmed,keys):
   if confirmed is not True:raise PermissionError("Confirm provider plan request")
-  if role not in ROLES or not isinstance(prompt,str) or not 1<=len(prompt)<=20000:raise ValueError("Invalid agent request")
+  if role not in ROLES or not isinstance(prompt,str) or not 1<=len(prompt)<=30000:raise ValueError("Invalid agent request")
   a=next(x for x in self.live.profiles(p) if x["role"]==role)
   instruction=("Return JSON only, object {actions:[...]} with one to four actions using exactly these fields: "+json.dumps({k:sorted(v) for k,v in ACTIONS.items()})+
    ". save_artifact creates a new code, manuscript, note, data, or report file. run_python may reference only a preceding .py code artifact name in this plan. No shell, credentials, private repositories or arbitrary URL tools. DOI/arxiv/GitHub sources must be explicit and publicly accessible. Do not invent citations or claim actions have executed. User will review exact actions before execution. "+ROLES[role]+"\nUser request:\n"+prompt)
