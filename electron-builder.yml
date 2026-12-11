@@ -52,6 +52,7 @@ extraResources:
       - word_export.py
       - academic_suite.py
       - literature_agent.py
+      - scientific_review.py
       - provider_chat.py
       - provider_stream.py
       - connections.py

@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-11",
+  "base": "71d272f",
+  "live_pilot": {
+    "query": "community health qualitative research interviews",
+    "candidates": 32,
+    "matched_citations": 10,
+    "attempts": 8,
+    "acquired": 1,
+    "unavailable": 7,
+    "excerpts": 8,
+    "runtime_seconds": 29.66,
+    "initial_europe_pmc_http": 503,
+    "source": {
+      "doi": "10.1186/s12874-018-0594-7",
+      "pmcid": "PMC6249736",
+      "license": "http://creativecommons.org/licenses/by/4.0/",
+      "sha256": "3171e953cac815365f2410d87bfa3759bf2dee6ac2ce054a25f0e52a918bc44d",
+      "repository": "NCBI"
+    },
+    "hash_verified": true,
+    "model_calls": 0,
+    "note": "Pilot preceded later outage circuit breaker and excerpt-selection refinement."
+  },
+  "tests": {
+    "targeted": 19,
+    "passed": 19,
+    "typecheck": "passed",
+    "production_build": "passed",
+    "browser_viewports": [
+      [
+        1440,
+        920
+      ],
+      [
+        900,
+        600
+      ]
+    ],
+    "horizontal_overflow": "none in tested viewports",
+    "full_suite": "pending job_31f6ed7768be",
+    "model_responses": "synthetic fixtures; no real inference"
+  },
+  "screenshots": {
+    "baseline": "D:\\ChatGPTResearch\\autoresearch-fulltext-qa\\before.png",
+    "after": [
+      "D:\\ChatGPTResearch\\autoresearch-fulltext-qa\\after-1440.png",
+      "D:\\ChatGPTResearch\\autoresearch-fulltext-qa\\after-900.png"
+    ]
+  }
+}
