@@ -49,7 +49,7 @@ jobs:
         run: |
           $root = (Resolve-Path 'src-tauri/stage').Path
           $env:MPLBACKEND = 'Agg'
-          & "$root/runtime/python.exe" -I -c "import sys;sys.path.insert(0,r'$root/backend');sys.path.append(r'$PWD');import unittest; s=unittest.defaultTestLoader.loadTestsFromNames(['test_workbench','test_workspace','test_paper_studio','test_console_data']);r=unittest.TextTestRunner().run(s);sys.exit(not r.wasSuccessful())"
+          & "$root/runtime/python.exe" -I -c "import sys;sys.path.insert(0,r'$root/backend');sys.path.append(r'$PWD');import unittest; s=unittest.defaultTestLoader.loadTestsFromNames(['test_workbench','test_workspace','test_paper_studio.TestPaper.test_isolation','test_paper_studio.TestPaper.test_library','test_paper_studio.TestPaper.test_export','test_paper_studio.TestPaper.test_templates_and_charts','test_paper_studio.TestPaper.test_invalid_formula','test_paper_studio.TestPaper.test_citation_audit','test_paper_studio.TestPaper.test_doi_verification','test_console_data']);r=unittest.TextTestRunner().run(s);sys.exit(not r.wasSuccessful())"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm test
       - name: Research workflow regression suite
@@ -59,7 +59,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery test_thesis_retrieval
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows installer
         shell: pwsh

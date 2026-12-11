@@ -44,7 +44,8 @@ jobs:
       - name: macOS icon
         if: runner.os == 'macOS'
         run: |
-          mkdir -p assets/app.iconset
+          mkdir -p assets/app.iconset src-tauri/icons
+          cp assets/app.png src-tauri/icons/icon.png
           for n in 16 32 128 256 512; do
             sips -z "$n" "$n" assets/app.png --out "assets/app.iconset/icon_${n}x${n}.png"
             sips -z "$((n*2))" "$((n*2))" assets/app.png --out "assets/app.iconset/icon_${n}x${n}@2x.png"
@@ -60,7 +61,7 @@ jobs:
           npm ci
           npm run build
           python stage-tauri.py
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery test_thesis_retrieval
       - name: Build native package
         run: npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
       - name: Linux installed startup

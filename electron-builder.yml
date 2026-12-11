@@ -58,6 +58,7 @@ extraResources:
       - research_live.py
       - research_ide.py
       - thesis_context.py
+      - thesis_retrieval.py
       - thesis_scan.py
       - ide_agent.py
       - sandbox_runner.py

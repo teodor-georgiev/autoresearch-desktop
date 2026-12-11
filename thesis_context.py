@@ -2,6 +2,7 @@
 import hashlib,json,re,subprocess,sys,time,uuid,math
 from pathlib import Path
 from collections import Counter
+from thesis_retrieval import indexed_search
 FIELDS={"topic":200,"purpose":2500,"question":2000,"methodology":3000,"constraints":2500,"citation_style":80}
 MAX_PAGES=1000
 def terms(s):return [x for x in re.findall(r"[^\W_]{3,}",s.casefold(),re.UNICODE) if x not in {"the","and","for","with","that","this","from","what","how","und","der","die","das","ist","mit","von","für"}]
@@ -43,20 +44,24 @@ class ThesisContext:
    for page in result["pages"]:
     c.execute("INSERT OR IGNORE INTO thesis_pages VALUES(?,?,?,?,?,?)",(p,a,page["page"],page["text"],int(page["scanned"]),int(page["truncated"])))
   return self.status(p)
- def search(self,p,query,limit=12):
+ def search(self,p,query,limit=12,method='indexed'):
+  if method not in ('indexed','legacy'):raise ValueError('Unknown retrieval method')
   if not isinstance(query,str) or len(query)>2000 or type(limit) is not int or not 1<=limit<=30:raise ValueError("Invalid search")
   if not query.strip():
    brief=self.brief(p);query=" ".join(brief[k] for k in ("topic","question","purpose"))[:2000]
   ts=set(terms(query))
   with self.ws.db() as c:
    self.ws.require(c,p)
-   rows=c.execute("""SELECT t.attachment,t.page,t.body,a.name,d.sha256 FROM thesis_pages t JOIN attachments a ON a.id=t.attachment AND a.project=t.project JOIN thesis_documents d ON d.project=t.project AND d.attachment=t.attachment WHERE t.project=? AND t.scanned=0 ORDER BY t.attachment,t.page LIMIT 5000""",(p,)).fetchall()
+   indexed=indexed_search(c,p,ts,limit) if ts and method=='indexed' else None
+   rows=indexed if indexed is not None else c.execute("""SELECT t.attachment,t.page,t.body,a.name,d.sha256 FROM thesis_pages t JOIN attachments a ON a.id=t.attachment AND a.project=t.project JOIN thesis_documents d ON d.project=t.project AND d.attachment=t.attachment WHERE t.project=? AND t.scanned=0 ORDER BY t.attachment,t.page LIMIT 5000""",(p,)).fetchall()
   ranked=[]
   for r in rows:
-   words=Counter(terms(r["body"]));score=sum(math.log1p(words[t]) for t in ts)
-   if ts and not score:continue
+   if indexed is not None:score=r["relevance"]
+   else:
+    words=Counter(terms(r["body"]));score=sum(math.log1p(words[t]) for t in ts)
+   if indexed is None and ts and not score:continue
    body=r["body"];low=body.casefold();positions=[low.find(t) for t in ts if t in low];start=max(0,min(positions)-300) if positions else 0
-   ranked.append((score,{"attachment":r["attachment"],"page":r["page"],"name":r["name"],"sha256":r["sha256"],"excerpt":body[start:start+1600],"score":round(score,3)}))
+   ranked.append((score,{"attachment":r["attachment"],"page":r["page"],"name":r["name"],"sha256":r["sha256"],"excerpt":body[start:start+1600],"score":round(score,6),"retrieval":"bm25" if indexed is not None else "keyword"}))
   return [r for _,r in sorted(ranked,key=lambda x:(-x[0],x[1]["attachment"],x[1]["page"]))[:limit]]
  def packet(self,p,selection,query=''):
   if not isinstance(query,str) or len(query)>2000:raise ValueError('Invalid search query')

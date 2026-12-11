@@ -5,7 +5,8 @@
       "dmg"
     ],
     "icon": [
-      "../assets/app.icns"
+      "../assets/app.png",
+    "../assets/app.icns"
     ]
   }
 }
