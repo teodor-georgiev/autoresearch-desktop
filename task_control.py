@@ -47,7 +47,9 @@ class TaskControl:
             job=__import__("uuid").uuid4().hex;receipt=self.receipts/(job+".json")
             payload={"id":job,"goal":goal,"budget":budget,"state":"starting","created":time.time()}
             receipt.write_text(json.dumps(payload))
-            py=os.environ.get("AUTORESEARCH_ENGINE_PYTHON",sys.executable)
+            py=os.environ.get("AUTORESEARCH_ENGINE_PYTHON") or sys.executable
+            if "runtime" in Path(sys.executable).parts and not os.environ.get("AUTORESEARCH_ENGINE_PYTHON"):
+                payload.update(state="failed",reason="Engine Python not configured");receipt.write_text(json.dumps(payload));raise ValueError("Set AUTORESEARCH_ENGINE_PYTHON to the existing research environment")
             script=Path(__file__).with_name("native_batch.py")
             try:
                 self.proc=subprocess.Popen([py,str(script),str(self.root),goal,str(budget),str(receipt)],cwd=self.root,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))

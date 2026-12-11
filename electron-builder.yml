@@ -4,8 +4,15 @@ directories:
   output: release
 files:
   - electron.cjs
+  - desktop-dist/**
   - package.json
 extraResources:
+  - from: bundled-runtime
+    to: runtime
+    filter:
+      - '**/*'
+      - '!**/__pycache__/**'
+      - '!**/*.pyc'
   - from: .
     to: backend
     filter:

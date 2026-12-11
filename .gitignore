@@ -17,3 +17,7 @@ smoke-workspace-*/
 
 release/
 release-final/
+release-runtime/
+bundled-runtime/
+runtime-stage/
+desktop-dist/

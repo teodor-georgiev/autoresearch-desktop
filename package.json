@@ -4,9 +4,9 @@
   "private": true,
   "main": "electron.cjs",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc -p tsconfig.supervisor.json && vite build",
     "start": "electron .",
-    "test": "node --test desktop.test.cjs"
+    "test": "node --test desktop.test.cjs supervisor.test.cjs"
   },
   "dependencies": {
     "react": "19.3.1",
