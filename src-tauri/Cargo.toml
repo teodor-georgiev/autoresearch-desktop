@@ -1,6 +1,6 @@
 [package]
 name = "autoresearch-workbench"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }

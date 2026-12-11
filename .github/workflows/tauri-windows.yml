@@ -16,7 +16,7 @@ permissions:
   contents: read
 concurrency:
   group: tauri-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-2022
@@ -26,9 +26,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: runtime-requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-1.99.0-${{ hashFiles('src-tauri/Cargo.lock','src-tauri/Cargo.toml') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ runner.arch }}-1.99.0-
       - name: Prepare Rust, runtime and renderer
         shell: pwsh
         run: |
@@ -59,7 +73,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery test_thesis_retrieval test_updates test_settings_browser
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_console_data test_stream_tasks test_react_browser test_history_frontend test_research_record test_research_live test_research_ide test_thesis_context test_appearance test_compact_ux test_chat_timing test_design_craft test_design_references test_workspace_layout test_connections test_discovery test_thesis_retrieval test_updates test_settings_browser test_provider_integration test_release_pipeline
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows installer
         shell: pwsh
@@ -84,7 +98,7 @@ jobs:
           $env:Path="$env:SystemRoot\System32;$env:SystemRoot"
           $watch=[Diagnostics.Stopwatch]::StartNew()
           $p=Start-Process $exe -PassThru
-          if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'Native startup timed out' }
+          if (!$p.WaitForExit(150000)) { $p.Kill(); throw 'Native startup timed out' }
           $watch.Stop()
           if ($p.ExitCode -ne 0) { throw "Native startup exit $($p.ExitCode)" }
           $receipt=Get-Content $env:AUTORESEARCH_SMOKE_RECEIPT | ConvertFrom-Json

@@ -67,7 +67,11 @@ fn start(
         .env("AUTORESEARCH_NATIVE", "tauri")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(if env::var("AUTORESEARCH_SMOKE").as_deref() == Ok("1") {
+            Stdio::inherit()
+        } else {
+            Stdio::null()
+        });
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     let mut child = Backend(cmd.spawn()?);
@@ -84,7 +88,13 @@ fn start(
         let _ = tx.send(result);
         let _ = std::io::copy(&mut lines, &mut std::io::sink());
     });
-    let line = rx.recv_timeout(Duration::from_secs(30))??;
+    // A fresh macOS scientific runtime can spend time initializing fonts and imports.
+    let timeout = if cfg!(target_os = "macos") { 90 } else { 45 };
+    let line = rx
+        .recv_timeout(Duration::from_secs(timeout))
+        .map_err(|_| {
+            invalid("Python backend handshake did not arrive within startup deadline")
+        })??;
     if line.len() > 4096 {
         return Err(invalid("Invalid backend handshake").into());
     }
