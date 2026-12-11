@@ -3,6 +3,7 @@ import argparse,concurrent.futures as cf,datetime,json,os,pathlib,tkinter as tk
 from tkinter import ttk
 from console_data import read_snapshot
 from project_ui import Projects
+from paper_ui import PaperStudio
 BG="#0e1520";PANEL="#151f2d";BORDER="#263447";FG="#e9f1fb";MUTED="#9babc0";ACCENT="#5bd5b3";WARN="#f2bc72"
 def stamp(t):
  try:return datetime.datetime.fromtimestamp(float(t)).strftime("%H:%M:%S")
@@ -33,6 +34,7 @@ class Console:
    v=tk.StringVar(value="—");self.cards[key]=v;tk.Label(f,textvariable=v,bg=PANEL,fg=FG,font=("Segoe UI Semibold",13)).pack(anchor="w",padx=13,pady=(0,12))
   tabs=ttk.Notebook(root);tabs.pack(fill="both",expand=True,padx=24,pady=(0,12))
   self.projects=Projects(tabs,root,workspace or pathlib.Path(os.environ.get("LOCALAPPDATA",str(pathlib.Path.home())))/"AutoResearch"/"workspace")
+  self.paper=PaperStudio(tabs,root,self.projects)
   self.results=self.table(tabs,"Experiments",("Time","Dataset","Recipe","Score","Metric"),(90,135,360,100,120))
   self.advisors=self.table(tabs,"Provider activity",("Time","Dataset","State","Seconds","Provider"),(90,130,145,85,300))
   self.events=self.table(tabs,"Journal",("Time","Event","Detail"),(95,300,300))
@@ -77,11 +79,11 @@ class Console:
   if self.log.get("1.0","end-1c")!=log:self.log.configure(state="normal");self.log.delete("1.0","end");self.log.insert("end",log);self.log.configure(state="disabled")
   self.footer.set((" | ".join(s["warnings"]) if s["warnings"] else "Live journal • refresh every 5 seconds • read-only"))
  def close(self):
-  self.closed=True;self.projects.close();self.executor.shutdown(wait=False,cancel_futures=True);self.root.destroy()
+  self.closed=True;self.paper.close();self.projects.close();self.executor.shutdown(wait=False,cancel_futures=True);self.root.destroy()
 def main():
  p=argparse.ArgumentParser();p.add_argument("--repo",default=os.environ.get("AUTORESEARCH_REPO",str(pathlib.Path.home()/"AutoResearch")));p.add_argument("--workspace");p.add_argument("--smoke",action="store_true");a=p.parse_args()
  if a.smoke:
-  root=tk.Tk();root.withdraw();app=Console(root,a.repo,auto=False,workspace=a.workspace);s=read_snapshot(a.repo);app.render(s);root.update_idletasks();assert app.status.get();print(json.dumps({"state":s["state"],"alive":s["alive"],"pid":s["pid"],"tabs":6,"warnings":s["warnings"],"results":len(s["results"]),"advisors":len(s["advisors"])}));app.close()
+  root=tk.Tk();root.withdraw();app=Console(root,a.repo,auto=False,workspace=a.workspace);s=read_snapshot(a.repo);app.render(s);root.update_idletasks();assert app.status.get() and app.paper.frame.winfo_exists();print(json.dumps({"state":s["state"],"alive":s["alive"],"pid":s["pid"],"tabs":7,"warnings":s["warnings"],"results":len(s["results"]),"advisors":len(s["advisors"])}));app.close()
  else:
   root=tk.Tk();Console(root,a.repo,workspace=a.workspace);root.mainloop()
 if __name__=="__main__":main()

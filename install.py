@@ -3,14 +3,14 @@ import argparse,hashlib,json,os,pathlib,shutil,subprocess,sys
 def main():
  a=argparse.ArgumentParser();a.add_argument("--repo",default=os.environ.get("AUTORESEARCH_REPO",str(pathlib.Path.home()/"AutoResearch")));x=a.parse_args()
  root=pathlib.Path(x.repo).resolve()
- import tkinter,psutil
+ import tkinter,psutil,matplotlib
  exe=pathlib.Path(sys.executable).resolve();pythonw=exe.with_name("pythonw.exe")
  if not pythonw.is_file():raise ValueError("pythonw unavailable")
  src=pathlib.Path(__file__).resolve().parent
  dst=pathlib.Path(os.environ["LOCALAPPDATA"])/"Programs"/"AutoResearch Desktop"
  dst.mkdir(parents=True,exist_ok=True)
  files={}
- for n in ("console.py","console_data.py","workspace.py","provider_chat.py","project_ui.py"):
+ for n in ("console.py","console_data.py","workspace.py","provider_chat.py","project_ui.py","paper_store.py","paper_export.py","paper_ui.py"):
   b=(src/n).read_bytes();tmp=dst/(n+".tmp");tmp.write_bytes(b);os.replace(tmp,dst/n);files[n]=hashlib.sha256(b).hexdigest()
  launcher=dst/"AutoResearch Desktop.cmd"
  launcher.write_text('@echo off\nstart "" "'+str(pythonw)+'" "'+str(dst/"console.py")+'" --repo "'+str(root)+'"\n',encoding="utf-8")
