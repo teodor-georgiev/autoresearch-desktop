@@ -1,6 +1,6 @@
 """Bounded streaming over the existing provider endpoints; never retries a request."""
 import json,os,urllib.request,urllib.error,time
-from provider_chat import PROFILES,build_request,NoRedirect
+from provider_chat import build_request,provider_key,provider_opener
 
 def parse_sse(lines,provider):
     total=0; finished=False; data=[]
@@ -27,12 +27,11 @@ def parse_sse(lines,provider):
 
 def stream(provider,model,prompt,session_key=None,effort="default"):
     req=build_request(provider,model,prompt,effort);req["body"]["stream"]=True
-    key=(session_key if session_key is not None else os.environ.get(PROFILES[provider]["env"],"")).strip()
-    if not key:raise RuntimeError("Missing "+PROFILES[provider]["env"])
+    key=provider_key(provider,session_key)
     headers={"Content-Type":"application/json","Accept":"text/event-stream"}
     if provider=="Claude":headers.update({"x-api-key":key,"anthropic-version":"2023-06-01"})
-    else:headers["Authorization"]="Bearer "+key
-    opener=urllib.request.build_opener(NoRedirect())
+    elif key:headers["Authorization"]="Bearer "+key
+    opener=provider_opener(provider)
     try:
         with opener.open(urllib.request.Request(req["url"],data=json.dumps(req["body"]).encode(),headers=headers,method="POST"),timeout=75) as response:
             if "text/event-stream" not in response.headers.get("Content-Type",""):raise RuntimeError("Provider did not return a stream")

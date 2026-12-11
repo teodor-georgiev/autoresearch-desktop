@@ -49,6 +49,18 @@ class Discovery:
     rid=x.get("id","")
     if not re.fullmatch(r"https://ror\.org/0[a-z0-9]{8}",rid):continue
     rows.append({"title":plain(name),"country":plain(country),"ror":rid,"url":website,"type":", ".join(x.get("types",[]))[:120]})
+  elif source in ("hf_models","hf_datasets"):
+   kind="models" if source=="hf_models" else "datasets"
+   raw=read_json("https://huggingface.co/api/"+kind,{"search":q,"limit":20,"sort":"downloads","direction":-1})
+   if not isinstance(raw,list):raise ValueError("Invalid Hub response")
+   for x in raw[:20]:
+    if not isinstance(x,dict) or x.get("private"):continue
+    rid=x.get("id") or x.get("modelId")
+    if not isinstance(rid,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}(?:/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95})?",rid):continue
+    if any(part in (".","..") for part in rid.split("/")):continue
+    tags=x.get("tags",[])
+    license_tag=next((t[8:] for t in tags if isinstance(t,str) and t.startswith("license:")),"Not reported") if isinstance(tags,list) else "Not reported"
+    rows.append({"title":rid,"url":"https://huggingface.co/"+("datasets/" if kind=="datasets" else "")+rid,"excerpt":"License: "+plain(license_tag,120)+" | Downloads: "+plain(str(x.get("downloads","unknown")),40)+" | Gated: "+plain(str(x.get("gated","unknown")),40),"revision":plain(x.get("sha"),100),"type":kind})
   elif source=="web":
    key=os.getenv("BRAVE_SEARCH_API_KEY")
    if not key:raise ValueError("Configure BRAVE_SEARCH_API_KEY in the backend environment")

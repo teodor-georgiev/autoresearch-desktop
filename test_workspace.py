@@ -21,7 +21,7 @@ class Tests(unittest.TestCase):
   for name in PROFILES:
    req=build_request(name,PROFILES[name]["model"],"hello")
    self.assertNotIn("secret attachment",json.dumps(req["body"]))
-   self.assertTrue(req["url"].startswith("https://"))
+   self.assertTrue(req["url"].startswith("http://127.0.0.1:") if name=="vLLM" else req["url"].startswith("https://"))
   with self.assertRaises(ValueError):build_request("unknown","test","hello")
  def test_no_paid_without_confirmation(self):
   with patch.dict(os.environ,{"OPENAI_API_KEY":"fixture-key"}):

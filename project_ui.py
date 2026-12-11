@@ -84,8 +84,8 @@ class Projects:
   if not self.project or self.future is not None:return
   t=self.input.get("1.0","end-1c").strip();provider=self.provider.get();model=self.model.get()
   if not t:return
-  if provider not in self.session_keys and not availability()[provider]["key_present"]:messagebox.showinfo("Provider","Use Connect selected provider on the Providers tab, or set "+PROFILES[provider]["env"]+" in your local environment and reopen the app.",parent=self.root);return
-  msg="Send this editable message to "+provider+"? "+("API charges may apply." if PROFILES[provider]["paid"] else "Configured free model only.")+" No other project files or history will be included."
+  if provider!="vLLM" and provider not in self.session_keys and not availability()[provider]["key_present"]:messagebox.showinfo("Provider","Use Connect selected provider on the Providers tab, or set "+PROFILES[provider]["env"]+" in your local environment and reopen the app.",parent=self.root);return
+  msg="Send this editable message to "+provider+"? "+("API charges may apply." if PROFILES[provider]["paid"] else "Local compute costs apply." if provider=="vLLM" else "Configured free model only.")+" No other project files or history will be included."
   if not messagebox.askyesno("Confirm external request",msg,parent=self.root):return
   project=self.project;session_key=self.session_keys.get(provider)
   try:self.store.add_message(project,"user",t,provider)

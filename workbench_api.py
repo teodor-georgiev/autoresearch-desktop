@@ -30,7 +30,7 @@ class Workbench:
   return host==expected and origin=="http://"+expected and isinstance(token,str) and hmac.compare_digest(token,self.token)
  def providers(self):
   with self.lock:
-   return [{"name":p,"model":v["model"],"paid":v["paid"],"environment":v["environment"],"state":self.states.get(p,"Key available · not tested" if p in self.keys or v["key_present"] else "Not connected")} for p,v in availability().items()]
+   return [{"name":p,"model":v["model"],"paid":v["paid"],"environment":v["environment"],"state":self.states.get(p,"Key available · not tested" if p in self.keys or v["key_present"] else ("Local server · not tested" if p=="vLLM" else "Not connected"))} for p,v in availability().items()]
  def stream_chat(self,b):
   if not isinstance(b,dict) or b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
   p=b["project"];name=b["provider"];text=b["text"];model=b["model"]
@@ -125,6 +125,13 @@ class Workbench:
   if op=="discovery.save":return self.discovery.save(p,b["id"],b["index"])
   if op=="discovery.institution.open":return self.discovery.institution_browser(p,b["kind"],b.get("confirmed"))
   if op=="discovery.open":return self.discovery.open(p,b["id"],b["index"],b.get("confirmed"))
+  if op=="notebook.status":return connections.notebook_status()
+  if op=="notebook.create":return connections.notebook_create(self.ws,p,b["name"])
+  if op=="notebook.launch":return connections.notebook_launch(self.ws,p,b.get("confirmed"))
+  if op=="vllm.models":
+   if b.get("confirmed") is not True:raise PermissionError("Confirm local model discovery")
+   with self.lock:key=self.keys.get("vLLM")
+   return connections.vllm_models(key)
   if op=="connections.status":return connections.status()
   if op=="connections.open":return connections.open_link(b["key"],b.get("confirmed"),b.get("doi"))
   if op=="connections.login":return connections.launch_login(b["tool"],b.get("confirmed"))
