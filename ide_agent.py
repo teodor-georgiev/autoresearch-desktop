@@ -3,7 +3,7 @@ import json,re,time,uuid
 from provider_chat import send
 from research_ide import KINDS,safe_name
 from research_live import ROLES
-ACTIONS={"save_artifact":{"op","name","kind","body"},"doi":{"op","doi"},"arxiv":{"op","identifier"},"github":{"op","repo"},"github_file":{"op","repo","commit","path"},"run_python":{"op","name"}}
+ACTIONS={"search_literature":{"op","query"},"search_web":{"op","query"},"save_artifact":{"op","name","kind","body"},"doi":{"op","doi"},"arxiv":{"op","identifier"},"github":{"op","repo"},"github_file":{"op","repo","commit","path"},"run_python":{"op","name"}}
 def validate(plan):
  if not isinstance(plan,dict) or set(plan)!={"actions"} or not isinstance(plan["actions"],list) or not 1<=len(plan["actions"])<=4:raise ValueError("Expected 1–4 typed IDE actions")
  saves={}
@@ -30,7 +30,7 @@ class IDEAgent:
   if role not in ROLES or not isinstance(prompt,str) or not 1<=len(prompt)<=30000:raise ValueError("Invalid agent request")
   a=next(x for x in self.live.profiles(p) if x["role"]==role)
   instruction=("Return JSON only, object {actions:[...]} with one to four actions using exactly these fields: "+json.dumps({k:sorted(v) for k,v in ACTIONS.items()})+
-   ". save_artifact creates a new code, manuscript, note, data, or report file. run_python may reference only a preceding .py code artifact name in this plan. No shell, credentials, private repositories or arbitrary URL tools. DOI/arxiv/GitHub sources must be explicit and publicly accessible. Do not invent citations or claim actions have executed. User will review exact actions before execution. "+ROLES[role]+"\nUser request:\n"+prompt)
+   ". save_artifact creates a new code, manuscript, note, data, or report file. run_python may reference only a preceding .py code artifact name in this plan. search_literature queries Crossref; search_web queries Brave if a key is configured. Search results are saved for later review, not automatically trusted. No shell, credentials, private repositories or arbitrary URL tools. DOI/arxiv/GitHub sources must be explicit and publicly accessible. Do not invent citations or claim actions have executed. User will review exact actions before execution. "+ROLES[role]+"\nUser request:\n"+prompt)
   raw=send(a["provider"],a["model"],instruction,True,session_key=keys.get(a["provider"]),effort=a["effort"])
   if raw.startswith("```"):
    m=re.fullmatch(r"```(?:json)?\s*([\s\S]*?)\s*```",raw.strip())
@@ -54,6 +54,7 @@ class IDEAgent:
     op=a["op"]
     if op=="save_artifact":
      result=self.ide.save(p,a["name"],a["kind"],a["body"],source="assistant");saved[a["name"]]=result
+    elif op in ("search_literature","search_web"):result=self.discovery.search(p,"literature" if op=="search_literature" else "web",a["query"],True)
     elif op=="doi":result=self.ide.doi(p,a["doi"],True)
     elif op=="arxiv":result=self.ide.arxiv(p,a["identifier"],True)
     elif op=="github":result=self.ide.github(p,a["repo"],True)

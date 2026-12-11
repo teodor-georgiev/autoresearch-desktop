@@ -1,0 +1,93 @@
+name: Tauri Linux and macOS candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/tauri-webview2]
+    paths:
+      - 'src-tauri/**'
+      - '**.py'
+      - '**.tsx'
+      - '**.ts'
+      - 'style.css'
+      - 'prepare-unix-runtime.sh'
+      - '.github/workflows/tauri-unix.yml'
+permissions:
+  contents: read
+concurrency:
+  group: tauri-unix-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bundles: deb
+          - os: macos-15
+            bundles: app,dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev xvfb
+      - name: macOS icon
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p assets/app.iconset
+          for n in 16 32 128 256 512; do
+            sips -z "$n" "$n" assets/app.png --out "assets/app.iconset/icon_${n}x${n}.png"
+            sips -z "$((n*2))" "$((n*2))" assets/app.png --out "assets/app.iconset/icon_${n}x${n}@2x.png"
+          done
+          iconutil -c icns assets/app.iconset -o assets/app.icns
+      - name: Build and verify research backend
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup override set 1.99.0
+          bash prepare-unix-runtime.sh
+          python -m pip install -r runtime-requirements.txt playwright==1.58.0
+          python -m playwright install chromium
+          npm ci
+          npm run build
+          python stage-tauri.py
+          python -m unittest -v test_workbench test_workspace test_paper_studio test_connections test_discovery
+      - name: Build native package
+        run: npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
+      - name: Linux installed startup
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
+          export AUTORESEARCH_SMOKE=1 AUTORESEARCH_WORKSPACE="$RUNNER_TEMP/workspace"
+          mkdir -p "$AUTORESEARCH_WORKSPACE"
+          export AUTORESEARCH_SMOKE_RECEIPT="$AUTORESEARCH_WORKSPACE/receipt.json"
+          export AUTORESEARCH_REPO="$AUTORESEARCH_WORKSPACE/fixture-engine"
+          xvfb-run -a timeout 90s autoresearch-workbench
+          cat "$AUTORESEARCH_SMOKE_RECEIPT"
+      - name: macOS app startup
+        if: runner.os == 'macOS'
+        run: |
+          export AUTORESEARCH_SMOKE=1 AUTORESEARCH_WORKSPACE="$RUNNER_TEMP/workspace"
+          mkdir -p "$AUTORESEARCH_WORKSPACE"
+          export AUTORESEARCH_SMOKE_RECEIPT="$AUTORESEARCH_WORKSPACE/receipt.json"
+          export AUTORESEARCH_REPO="$AUTORESEARCH_WORKSPACE/fixture-engine"
+          app=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' -print -quit)
+          "$app/Contents/MacOS/autoresearch-workbench"
+          cat "$AUTORESEARCH_SMOKE_RECEIPT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autoresearch-${{ matrix.os }}
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/dmg/*.dmg
+            prepare-unix-runtime.sh
+            runtime-requirements.txt

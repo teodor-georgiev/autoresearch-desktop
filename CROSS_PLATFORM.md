@@ -1,0 +1,19 @@
+# Global desktop application — platform and research access
+
+Windows retains its standalone bundled Python and WebView2 installer. Linux (Ubuntu 24.04 x64 .deb candidate) uses system WebKitGTK; macOS (native macos-15 CI architecture .app/.dmg candidate) uses WKWebView. Unix candidates require Python 3.12 and the user-local environment prepared by `bash prepare-unix-runtime.sh` (keep runtime-requirements.txt next to it). No global pip or sudo needed for the runtime; Linux package installation and system webview dependencies use the distribution package manager. On macOS, drag the app into Applications after runtime setup. Package signing/notarization, Linux AppImage/RPM, Intel+Apple Silicon universal binaries, iOS and Android remain pending. The desktop app uses one authenticated loopback backend and local workspace. Default storage: Windows %LOCALAPPDATA%/AutoResearch/workspace; Linux ${XDG_DATA_HOME:-$HOME/.local/share}/AutoResearch/workspace; macOS ~/Library/Application Support/AutoResearch/workspace. AUTORESEARCH_PYTHON, AUTORESEARCH_REPO and AUTORESEARCH_WORKSPACE overrides remain supported. CLI interactive launcher is Windows-only; use official terminal commands on Unix. CI builds each platform separately and checks native startup; no Unix package promoted until actual verification.
+
+Worldwide discovery: ROR public directory by institution name/city, select and retain institution per project, official website and browser library/login search; DOI publisher login uses external institutional identity provider. No university credentials collected, no claim of authenticated access or blanket participation in SAML/Shibboleth/eduGAIN. University access depends on eligibility, publisher and institutional subscription. Full federated sign-in to the application would require an appropriate registered service provider and agreements. Permitted downloads can be uploaded manually.
+
+Crossref search returns up to 12 DOI-bearing metadata records, saves search history and selected citations, opens original source or attaches selected metadata to chat. Brave public web search optionally uses BRAVE_SEARCH_API_KEY in backend environment, up to 10 results, no redirects or arbitrary server fetch, may incur provider fees. Agent typed plans can propose search_literature/search_web actions; approved results are persisted in project receipts and history. No unrestricted browser automation, crawling or automatic synthesis. Snippets and metadata are untrusted evidence. Live Crossref query returned 12 records and saved one citation. Live ROR lookup returned matches for queries on six continents; ranking is service-dependent (Tokyo query includes similarly named institutions). Brave tested with fixtures, no key or live paid calls.
+
+Language preferences: 30 navigation locales (270 labels), localized sidebar/breadcrumb/command palette, saved in workspace database. Detailed forms, status labels and backend errors still English. Mixed-language text supported; full RTL mirroring, professional translation review and full UI localization pending. This is a staged internationalization implementation, not 30 fully localized applications.
+
+Sources:
+- https://v2.tauri.app/start/prerequisites/
+- https://ror.readme.io/docs/rest-api
+- https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+- https://api-dashboard.search.brave.com/documentation/services/web-search
+
+Initial targeted Windows suite: 11 discovery/connection tests passed, including mocked agent search, browser locale switch/reload, citation save and project isolation. Additional regression and native CI status recorded separately.
+
+Final Windows-side production build passed, 33 Python/browser and 8 Node tests passed (41 total). Rust formatting passed; no native Unix compilation on Windows. The CI candidates require independent native startup receipts. Frontend gzip size 96.46 kB (previous 92.02 kB), no new runtime frontend dependencies.

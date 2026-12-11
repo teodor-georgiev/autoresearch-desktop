@@ -16,6 +16,7 @@ LINKS={
  "bielefeld_databases":"https://www.uni-bielefeld.de/ub/search/databases/",
  "bielefeld_login":"https://www.uni-bielefeld.de/ub/library/help/login/",
  "bielefeld_vpn":"https://www.uni-bielefeld.de/einrichtungen/bits/services/infra/vpn/",
+ "ror":"https://ror.org/search",
  "base":"https://www.base-search.net/"
 }
 def executable(tool):
@@ -31,7 +32,7 @@ def check(tool):
   r=subprocess.run([exe,*TOOLS[tool]["status"]],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=8,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
   state="status_ok" if r.returncode==0 else "not_verified"
  except (OSError,subprocess.TimeoutExpired):state="not_verified"
- return {"id":tool,"label":TOOLS[tool]["label"],"state":state,"installed":True}
+ return {"id":tool,"label":TOOLS[tool]["label"],"state":state,"installed":True,"launch_supported":os.name=="nt"}
 def status():
  with ThreadPoolExecutor(max_workers=3) as pool:return list(pool.map(check,TOOLS))
 def launch_login(tool,confirmed):

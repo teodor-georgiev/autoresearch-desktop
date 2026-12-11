@@ -52,6 +52,7 @@ extraResources:
       - provider_chat.py
       - provider_stream.py
       - connections.py
+      - discovery.py
       - task_control.py
       - research_archive.py
       - research_live.py

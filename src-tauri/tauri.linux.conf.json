@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "targets": [
+      "deb"
+    ],
+    "icon": [
+      "../assets/app.png"
+    ]
+  }
+}

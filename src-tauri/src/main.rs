@@ -1,4 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use fs2::FileExt;
 use serde::Deserialize;
 #[cfg(windows)]
@@ -41,9 +41,15 @@ fn start(
 ) -> Result<(Backend, Handshake), Box<dyn std::error::Error>> {
     let python = env::var_os("AUTORESEARCH_PYTHON")
         .map(PathBuf::from)
-        .unwrap_or_else(|| resources.join("runtime/python.exe"));
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                resources.join("runtime/python.exe")
+            } else {
+                default_data_root().join("runtime/bin/python")
+            }
+        });
     if !python.is_file() {
-        return Err(invalid("Bundled runtime missing").into());
+        return Err(invalid("Python runtime missing; see platform setup instructions").into());
     }
     let mut cmd = Command::new(python);
     cmd.arg("-u")
@@ -92,10 +98,31 @@ fn start(
     }
     Ok((child, h))
 }
+fn user_home() -> PathBuf {
+    env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+fn default_data_root() -> PathBuf {
+    let home = user_home();
+    if cfg!(windows) {
+        env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .unwrap_or(home)
+            .join("AutoResearch")
+    } else if cfg!(target_os = "macos") {
+        home.join("Library/Application Support/AutoResearch")
+    } else {
+        env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join(".local/share"))
+            .join("AutoResearch")
+    }
+}
 fn main() {
     let app=tauri::Builder::default().setup(|app|{
-  let home=env::var_os("USERPROFILE").map(PathBuf::from).ok_or_else(||invalid("User profile missing"))?;
-  let workspace=env::var_os("AUTORESEARCH_WORKSPACE").map(PathBuf::from).unwrap_or_else(||env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or(home.clone()).join("AutoResearch/workspace"));
+  let home=user_home();
+  let workspace=env::var_os("AUTORESEARCH_WORKSPACE").map(PathBuf::from).unwrap_or_else(||default_data_root().join("workspace"));
   let repo=env::var_os("AUTORESEARCH_REPO").map(PathBuf::from).unwrap_or_else(||home.join("AutoResearch"));
   fs::create_dir_all(&workspace)?;
   let lock=OpenOptions::new().create(true).read(true).write(true).truncate(false).open(workspace.join("tauri.lock"))?;
@@ -116,7 +143,7 @@ fn main() {
    builder=builder.initialization_script("const t=setInterval(()=>{if(document.querySelector('header small')?.textContent==='Saved / ready'&&document.body?.innerText.includes('Your research starts here.')){clearInterval(t);document.title='AUTORESEARCH_SMOKE_READY';}},100);")
     .on_document_title_changed(move|window,title|{
       if title=="AUTORESEARCH_SMOKE_READY"{
-       let ok=receipt.as_ref().map(|p|fs::write(p,r#"{"ready":true,"shell":"tauri","bundled":true}"#).is_ok()).unwrap_or(false);
+       let ok=receipt.as_ref().map(|p|fs::write(p,format!(r#"{{"ready":true,"shell":"tauri","bundled":{}}}"#,cfg!(windows)&&env::var_os("AUTORESEARCH_PYTHON").is_none())).is_ok()).unwrap_or(false);
        window.app_handle().exit(if ok{0}else{1});
       }
     });

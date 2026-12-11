@@ -17,11 +17,12 @@ from ide_agent import IDEAgent
 from thesis_context import ThesisContext
 from provider_chat import efforts
 import connections
+from discovery import Discovery
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
-  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws)
+  self.tasks=TaskControl(repo,workspace);self.archive=ResearchArchive(self.ws,repo);self.kaggle=KaggleIntake(self.ws,repo);self.live=ResearchLive(self.ws,self.archive);self.ide=ResearchIDE(self.ws);self.sandbox=SandboxRunner(self.ws,self.ide);self.ide_agent=IDEAgent(self.ws,self.ide,self.sandbox,self.live);self.thesis=ThesisContext(self.ws);self.discovery=Discovery(self.ws,self.ide);self.ide_agent.discovery=self.discovery
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -63,6 +64,16 @@ class Workbench:
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
+  if op in ("language.get","language.set","init"):
+   with self.ws.db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+    if op=="language.set":
+     language=b.get("language")
+     if language not in ["en","de","bg","fr","es","it","pt","nl","pl","cs","sk","ro","hu","el","uk","ru","sv","no","da","fi","tr","ar","he","hi","zh","ja","ko","vi","id","th"]:raise ValueError("Unsupported interface language")
+     c.execute("INSERT INTO app_preferences VALUES('language',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(language,))
+    r=c.execute("SELECT value FROM app_preferences WHERE key='language'").fetchone()
+   language=r[0] if r else "en"
+   if op!="init":return {"language":language}
   if op in ("layout.get","layout.set","init"):
    with self.ws.db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
@@ -83,7 +94,7 @@ class Workbench:
     r=c.execute("SELECT value FROM app_preferences WHERE key='theme'").fetchone()
    theme=r[0] if r else "system"
    if op!="init":return {"theme":theme}
-   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme,"layout":layout}
+   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme,"layout":layout,"language":language}
   if op=="project.create":return {"id":self.ws.create_project(b["name"])}
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
@@ -97,6 +108,13 @@ class Workbench:
   if op=="thesis.search":return self.thesis.search(p,b["query"])
   if op=="thesis.packet":return self.thesis.packet(p,b.get("selection",[]),b.get("query",""))
   if op=="thesis.packet.get":return self.thesis.read_packet(p,b["id"])
+  if op=="discovery.status":return self.discovery.status(p)
+  if op=="discovery.search":return self.discovery.search(p,b["source"],b["query"],b.get("confirmed"))
+  if op=="discovery.read":return self.discovery.read(p,b["id"])
+  if op=="discovery.select":return self.discovery.select(p,b["id"],b["index"])
+  if op=="discovery.save":return self.discovery.save(p,b["id"],b["index"])
+  if op=="discovery.institution.open":return self.discovery.institution_browser(p,b["kind"],b.get("confirmed"))
+  if op=="discovery.open":return self.discovery.open(p,b["id"],b["index"],b.get("confirmed"))
   if op=="connections.status":return connections.status()
   if op=="connections.open":return connections.open_link(b["key"],b.get("confirmed"),b.get("doi"))
   if op=="connections.login":return connections.launch_login(b["tool"],b.get("confirmed"))
