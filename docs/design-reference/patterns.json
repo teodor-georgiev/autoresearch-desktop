@@ -1,0 +1,127 @@
+{
+  "version": 2,
+  "reviewed": "2026-12-11",
+  "patterns": {
+    "navigation": {
+      "product": "VS Code",
+      "source": "https://code.visualstudio.com/docs/configure/custom-layout",
+      "observed": "Editor groups and movable workbench panels support different working arrangements; the command palette exposes navigation and layout commands.",
+      "adaptation": "One project scope, left file/navigation pane, central artifact or chat, optional evidence inspector and an output pane. Persist panel sizes and open artifacts. Offer keyboard quick navigation.",
+      "avoid": "Do not add a separate dashboard card for every action or copy VS Code branding.",
+      "acceptance": [
+        "At 900x600 and 1440x920, users can reach all panes with keyboard and mouse.",
+        "Resize/collapse/restore preserves the active artifact, unsaved draft and current project."
+      ]
+    },
+    "chat": {
+      "product": "shadcn/ui AI Elements",
+      "source": "https://ui.shadcn.com/docs/ai-elements",
+      "observed": "The documented patterns distinguish messages, tool confirmations, execution traces, citations and code blocks.",
+      "adaptation": "Compact composer, visible provider and model, approved context chips, observable execution events, collapsed tool details, copyable code and source-linked citations. Scroll-follow only when the user is near the bottom.",
+      "avoid": "No simulated reasoning trace, fake progress percentage, or fabricated source. Do not silently include private context.",
+      "acceptance": [
+        "Waiting, streaming, success, failure and reconnection are testable independently.",
+        "Copy returns exact source text; approval identifies exact operations and attached context; old messages remain readable."
+      ]
+    },
+    "literature": {
+      "product": "Zotero",
+      "source": "https://www.zotero.org/support/pdf_reader",
+      "observed": "Annotations can be transferred from a PDF into notes, with navigation back to the source page where supported.",
+      "adaptation": "Document collection, PDF page view, annotation/evidence inspector, source page and hash; linked evidence reusable in thesis and chat without modifying original PDF.",
+      "avoid": "Do not treat AI summaries as primary evidence or replace original source text with generated text.",
+      "acceptance": [
+        "Open a saved evidence row at its exact PDF page; verify source identity.",
+        "Save and reopen a note after restart; original PDF hash stays unchanged."
+      ]
+    },
+    "manuscript": {
+      "product": "Overleaf",
+      "source": "https://docs.overleaf.com/collaborating/track-changes",
+      "observed": "Reviewing mode shows proposed changes from collaborators and supports a distinct review workflow.",
+      "adaptation": "Chapter tree and focused writing pane, versioned manuscript, explicit accept/reject of proposed edits, visible revision identity, exports and preview. Preserve author intent and supervisor instructions.",
+      "avoid": "No overwriting entire chapters silently, decorative text boxes for each paragraph or claiming DOCX fidelity without checks.",
+      "acceptance": [
+        "Proposed edits can be reviewed and rejected without altering the accepted revision.",
+        "Saved chapter and revision history survive reload; exported draft matches selected revision."
+      ]
+    },
+    "experiments": {
+      "product": "MLflow",
+      "source": "https://www.mlflow.org/docs/latest/ml/tracking/",
+      "observed": "Tracking connects parameters, code versions, metrics and output artifacts; results can be inspected and compared.",
+      "adaptation": "Run table linked to native execution IDs, validation scope, score, duration, parameters and artifacts; comparable runs plotted together, failed runs retained. Use real lifecycle states.",
+      "avoid": "No ranking incomparable splits, invented progress, metric-only champion promotion or duplicated scheduler.",
+      "acceptance": [
+        "Compare only runs with compatible metric, split and objective.",
+        "Each result opens its exact run receipt; failed and pending runs remain distinct."
+      ]
+    },
+    "code-review": {
+      "product": "GitHub",
+      "source": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request",
+      "observed": "Reviewers inspect file diffs and make line-specific comments or suggestions before accepting changes.",
+      "adaptation": "Changed-file list, before/after diff, provenance and execution/test receipt tied to an exact revision. Keep edits separate from accepted source until explicitly applied where required.",
+      "avoid": "No applying unreviewed agent tool plans, unsupported private repository access or simulated successful tests.",
+      "acceptance": [
+        "Inspect exact changed lines and commit or revision identity.",
+        "Rejecting a proposed change preserves accepted content; stale revisions fail safely."
+      ]
+    },
+    "notebooks": {
+      "product": "JupyterLab",
+      "source": "https://jupyterlab.readthedocs.io/en/stable/user/interface.html",
+      "observed": "Workspace combines file browser, documents, command palette and a view of running kernels and terminals.",
+      "adaptation": "Code, saved outputs, figures and logs in one experiment view; display actual environment identity, run state and artifact provenance. Separate editable code from immutable result receipts.",
+      "avoid": "Do not enable host execution merely to imitate a notebook; do not imply a kernel is alive without evidence.",
+      "acceptance": [
+        "A saved output references the exact executed code revision and run ID.",
+        "Failed or unavailable execution remains visible with recovery guidance; results reopen without rerunning code."
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "surface": "navigation",
+      "task": "Switch among a long thesis, code and chat at minimum window size",
+      "must_preserve": "Unsaved draft and project selection",
+      "verification": "Keyboard navigation, resize and reopen"
+    },
+    {
+      "surface": "chat",
+      "task": "Read history while a long reply streams, then a tool fails",
+      "must_preserve": "Read position, original messages, explicit confirmation",
+      "verification": "Gated mock streaming, scroll position and failure receipt"
+    },
+    {
+      "surface": "literature",
+      "task": "Review a paper and reuse a quotation in a chapter",
+      "must_preserve": "Source PDF hash, page and note",
+      "verification": "Page navigation and reload, compare source SHA-256"
+    },
+    {
+      "surface": "manuscript",
+      "task": "Review an agent's rewrite of a chapter",
+      "must_preserve": "Original accepted revision and supervisor comments",
+      "verification": "Reject, accept and reopen revisions"
+    },
+    {
+      "surface": "experiments",
+      "task": "Compare two model runs and one failed run",
+      "must_preserve": "Validation scope, failure state and metric direction",
+      "verification": "Comparable-scope fixture and run receipt links"
+    },
+    {
+      "surface": "code-review",
+      "task": "Review a proposed source change while another revision is saved",
+      "must_preserve": "Accepted source and revision conflict guard",
+      "verification": "Diff inspection, stale revision rejection"
+    },
+    {
+      "surface": "notebooks",
+      "task": "Inspect saved output after a worker is unavailable",
+      "must_preserve": "Output, executed revision and runtime truth",
+      "verification": "Reopen output; simulate unavailable runner"
+    }
+  ]
+}
