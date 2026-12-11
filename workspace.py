@@ -1,0 +1,64 @@
+"""Project-local journal and attachments; no provider credentials or execution."""
+import sqlite3,uuid,time,hashlib,os
+from pathlib import Path
+from contextlib import contextmanager,closing
+MAX_FILE=25*1024*1024
+class Workspace:
+ def __init__(self,root):
+  self.root=Path(root);self.root.mkdir(parents=True,exist_ok=True)
+  with self.db() as c:c.executescript("""CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY,name TEXT NOT NULL,created REAL NOT NULL); CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,project TEXT NOT NULL,role TEXT NOT NULL,text TEXT NOT NULL,provider TEXT,created REAL NOT NULL,FOREIGN KEY(project) REFERENCES projects(id)); CREATE TABLE IF NOT EXISTS attachments(id TEXT PRIMARY KEY,project TEXT NOT NULL,name TEXT NOT NULL,bytes INTEGER NOT NULL,sha256 TEXT NOT NULL,created REAL NOT NULL,FOREIGN KEY(project) REFERENCES projects(id));""")
+ @contextmanager
+ def db(self):
+  with closing(sqlite3.connect(self.root/"workspace.sqlite",timeout=5)) as c:
+   c.row_factory=sqlite3.Row;c.execute("PRAGMA foreign_keys=ON")
+   with c:yield c
+ def create_project(self,name):
+  name=name.strip()
+  if not 1<=len(name)<=100:raise ValueError("Project name must have 1–100 characters.")
+  q=uuid.uuid4().hex
+  with self.db() as c:c.execute("INSERT INTO projects VALUES(?,?,?)",(q,name,time.time()))
+  return q
+ def projects(self):
+  with self.db() as c:return [dict(r) for r in c.execute("SELECT * FROM projects ORDER BY created DESC")]
+ def require(self,c,project):
+  if not isinstance(project,str) or not c.execute("SELECT 1 FROM projects WHERE id=?",(project,)).fetchone():raise ValueError("Unknown project")
+ def messages(self,project):
+  with self.db() as c:
+   self.require(c,project)
+   return [dict(r) for r in c.execute("SELECT * FROM messages WHERE project=? ORDER BY created,id",(project,))]
+ def add_message(self,project,role,text,provider=None):
+  if role not in ("user","assistant","note","error") or not isinstance(text,str) or not 1<=len(text)<=50000:raise ValueError("Invalid message")
+  q=uuid.uuid4().hex
+  with self.db() as c:
+   self.require(c,project);c.execute("INSERT INTO messages VALUES(?,?,?,?,?,?)",(q,project,role,text,provider,time.time()))
+  return q
+ def attachments(self,project):
+  with self.db() as c:
+   self.require(c,project);return [dict(r) for r in c.execute("SELECT * FROM attachments WHERE project=? ORDER BY created DESC",(project,))]
+ def upload(self,project,source):
+  p=Path(source)
+  if not p.is_file() or p.is_symlink() or p.stat().st_size>MAX_FILE:raise ValueError("Select a regular file no larger than 25 MiB.")
+  with self.db() as c:self.require(c,project)
+  q=uuid.uuid4().hex;d=self.root/"files"/project;d.mkdir(parents=True,exist_ok=True);target=d/q;tmp=d/(q+".tmp")
+  n=0;h=hashlib.sha256()
+  try:
+   with p.open("rb") as src,tmp.open("xb") as dst:
+    while chunk:=src.read(65536):
+     n+=len(chunk)
+     if n>MAX_FILE:raise ValueError("File exceeds size limit")
+     h.update(chunk);dst.write(chunk)
+   os.replace(tmp,target)
+   with self.db() as c:c.execute("INSERT INTO attachments VALUES(?,?,?,?,?,?)",(q,project,p.name,n,h.hexdigest(),time.time()))
+  except Exception:
+   tmp.unlink(missing_ok=True);target.unlink(missing_ok=True);raise
+  return q
+ def preview(self,project,attachment):
+  with self.db() as c:
+   self.require(c,project);r=c.execute("SELECT * FROM attachments WHERE project=? AND id=?",(project,attachment)).fetchone()
+  if not r:raise ValueError("Attachment is not in this project")
+  if r["bytes"]>32768:raise ValueError("Chat preview supports text files up to 32 KiB")
+  if Path(r["name"]).suffix.lower() not in (".txt",".md",".csv",".json",".py",".yaml",".yml",".log",".tsv"):raise ValueError("Binary or unsupported attachment stays local")
+  b=(self.root/"files"/project/attachment).read_bytes()
+  if len(b)!=r["bytes"] or hashlib.sha256(b).hexdigest()!=r["sha256"]:raise ValueError("Attachment integrity check failed")
+  try:return b.decode("utf-8-sig")
+  except UnicodeError:raise ValueError("Preview requires UTF-8 text")

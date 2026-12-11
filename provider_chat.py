@@ -1,0 +1,39 @@
+"""Explicit user-authorized text chat over official provider APIs. No tool use."""
+import os,json,re,urllib.request,urllib.error
+PROFILES={
+ "OpenAI":{"env":"OPENAI_API_KEY","url":"https://api.openai.com/v1/chat/completions","model":"gpt-4.1-mini","paid":True},
+ "Claude":{"env":"ANTHROPIC_API_KEY","url":"https://api.anthropic.com/v1/messages","model":"claude-sonnet-4-6","paid":True},
+ "Muse Ember":{"env":"OPENROUTER_API_KEY","url":"https://openrouter.ai/api/v1/chat/completions","model":"meta/muse-ember-1.1:free","paid":False}}
+def build_request(provider,model,prompt):
+ if provider not in PROFILES or not isinstance(model,str) or not re.fullmatch(r"[a-zA-Z0-9._:/-]{1,120}",model):raise ValueError("Invalid provider or model")
+ if not isinstance(prompt,str) or not 1<=len(prompt)<=40000:raise ValueError("Prompt must have 1–40,000 characters.")
+ if provider=="Muse Ember" and model!=PROFILES[provider]["model"]:raise ValueError("Only the configured free Muse model is allowed")
+ profile=PROFILES[provider]
+ body={"model":model,"messages":[{"role":"user","content":prompt}],("max_tokens" if provider=="Claude" else "max_completion_tokens"):1500}
+ return {"url":profile["url"],"provider":provider,"body":body}
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self,*a,**kw):raise ValueError("Redirect refused")
+def request(req,key):
+ headers={"Content-Type":"application/json"}
+ if req["provider"]=="Claude":headers.update({"x-api-key":key,"anthropic-version":"2023-06-01"})
+ else:headers["Authorization"]="Bearer "+key
+ opener=urllib.request.build_opener(NoRedirect())
+ try:
+  with opener.open(urllib.request.Request(req["url"],data=json.dumps(req["body"]).encode(),headers=headers,method="POST"),timeout=75) as r:
+   b=r.read(1024*1024+1)
+  if len(b)>1024*1024:raise ValueError("Response too large")
+  return json.loads(b)
+ except urllib.error.HTTPError as e:raise RuntimeError("Provider HTTP "+str(e.code)) from None
+ except urllib.error.URLError:raise RuntimeError("Provider network failure") from None
+def send(provider,model,prompt,confirmed,transport=request,session_key=None):
+ req=build_request(provider,model,prompt)
+ if not confirmed:raise PermissionError("Explicit send confirmation required")
+ key=(session_key if session_key is not None else os.environ.get(PROFILES[provider]["env"],"")).strip()
+ if not key:raise RuntimeError("Missing "+PROFILES[provider]["env"])
+ result=transport(req,key)
+ if provider=="Claude":text="".join(x.get("text","") for x in result.get("content",[]) if x.get("type")=="text")
+ else:text=result["choices"][0]["message"]["content"]
+ if not isinstance(text,str) or not text.strip() or len(text)>50000:raise ValueError("Invalid provider response")
+ return text
+def availability():
+ return {p:{"key_present":bool(os.environ.get(v["env"],"").strip()),"environment":v["env"],"model":v["model"],"paid":v["paid"]} for p,v in PROFILES.items()}
