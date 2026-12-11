@@ -59,7 +59,17 @@ class Workbench:
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
-  if op=="init":return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS}
+  if op in ("appearance.get","appearance.set","init"):
+   with self.ws.db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS app_preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+    if op=="appearance.set":
+     theme=b.get("theme")
+     if theme not in ("light","dark","system"):raise ValueError("Invalid appearance")
+     c.execute("INSERT INTO app_preferences VALUES('theme',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(theme,))
+    r=c.execute("SELECT value FROM app_preferences WHERE key='theme'").fetchone()
+   theme=r[0] if r else "system"
+   if op!="init":return {"theme":theme}
+   return {"projects":self.ws.projects(),"providers":self.providers(),"formulas":FORMULAS,"theme":theme}
   if op=="project.create":return {"id":self.ws.create_project(b["name"])}
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
