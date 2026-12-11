@@ -177,3 +177,50 @@ class ResearchIDE:
     except ValueError:continue
     if math.isfinite(v):num[i].append(v)
   return {"rows":n,"sample_capped":n==20000,"malformed":bad,"columns":[{"name":h,"missing":missing[i],"numeric":len(num[i]),"min":min(num[i]) if num[i] else None,"max":max(num[i]) if num[i] else None,"mean":statistics.fmean(num[i]) if num[i] else None} for i,h in enumerate(header)],"preview":rows}
+
+ def audit_citations(self,p,body,references):
+  """Conservative syntax checks against the actual manuscript bibliography."""
+  with self.ws.db() as c:self.ws.require(c,p)
+  if any(not isinstance(v,str) or len(v)>120000 for v in (body,references)):raise ValueError("Invalid citation audit input")
+  # Explicit numbered, BibTeX and common parenthetical author-year syntax only.
+  entries=[v.strip() for v in references.splitlines() if v.strip()]
+  numbers=set(re.findall(r"(?m)^\s*\[(\d+)\]",references))
+  keys=set(re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,",references))
+  pairs=set()
+  for e in entries:
+   m=re.match(r"([^\W\d_][\w'’.-]*)[\s,].*?\b((?:19|20)\d{2}[a-z]?)\b",e,re.UNICODE)
+   if m:pairs.add((m[1].casefold(),m[2]))
+  checks=[]
+  def add(kind,key,found,m):
+   checks.append({"kind":kind,"citation":key,"status":"matched" if found else "missing_reference","line":body.count("\n",0,m.start())+1})
+  for m in re.finditer(r"\[(\d+(?:\s*,\s*\d+)*)\](?!\s*\()",body):
+   for k in m[1].split(","):add("numbered",k.strip(),k.strip() in numbers,m)
+  for m in re.finditer(r"\\cite(?:t|p)?(?:\[[^\]\n]*\])?\{([^{}\n]+)\}|\[@([\w:.-]+)\]",body):
+   for k in (m[1] or m[2]).split(","):add("key",k.strip(),k.strip() in keys,m)
+  for m in re.finditer(r"\(([^()\n]{1,250})\)",body):
+   for part in m[1].split(";"):
+    a=re.fullmatch(r"\s*([^\W\d_][\w'’.-]*)(?:\s+et\s+al\.?|\s+(?:&|and)\s+[\w'’.-]+)?\s*,?\s+((?:19|20)\d{2}[a-z]?)(?:,\s*p{1,2}\.\s*\d+(?:[-–]\d+)?)?\s*",part,re.UNICODE)
+    if a:add("author-year",a[1]+" "+a[2],(a[1].casefold(),a[2]) in pairs,m)
+  checks.sort(key=lambda r:r["line"])
+  return {"checks":checks[:1000],"total":len(checks),"missing":sum(v["status"]=="missing_reference" for v in checks),"truncated":len(checks)>1000,"scope":"Syntax only; common parenthetical author-year, simple numbered and explicit BibTeX keys. Unrecognized citations are not checked."}
+ def verify_citation(self,p,q,confirmed):
+  if confirmed is not True:raise PermissionError("Confirm public DOI metadata lookup")
+  r=next((x for x in self.citations(p) if x["id"]==q),None)
+  if not r:raise ValueError("Unknown project citation")
+  doi=r["doi"]
+  if not doi:return {"status":"no_doi","fields":{}}
+  if not re.fullmatch(r"10\.\d{4,9}/[a-zA-Z0-9._;()/:-]+",doi):return {"status":"unsupported_doi","fields":{}}
+  try:
+   data=json.loads(get_public("https://api.crossref.org/works/"+urllib.parse.quote(doi,safe=""),2*1024*1024,"application/json"))["message"]
+  except urllib.error.HTTPError as e:
+   return {"status":"not_found" if e.code==404 else "lookup_failed","fields":{}}
+  except (OSError,ValueError,KeyError,TypeError):
+   return {"status":"lookup_failed","fields":{}}
+  if str(data.get("DOI","")).casefold()!=doi.casefold():return {"status":"identity_mismatch","fields":{}}
+  norm=lambda s:" ".join(re.findall(r"\w+",s.casefold(),re.UNICODE))
+  title=plain((data.get("title") or [""])[0],1000)
+  year=data.get("published",{}).get("date-parts",[[]])[0]
+  family=plain((data.get("author") or [{}])[0].get("family"))
+  fields={"title":None if not title else norm(title)==norm(r["title"]),"year":None if not year else str(year[0])==r["year"],"first_author":None if not family else (" "+norm(family)+" ") in (" "+norm(r["authors"].split(";")[0])+" ")}
+  status="metadata_mismatch" if False in fields.values() else "metadata_incomplete" if None in fields.values() else "metadata_matched"
+  return {"status":status,"fields":fields,"doi":doi,"registry":"Crossref","checked_at":time.time()}
