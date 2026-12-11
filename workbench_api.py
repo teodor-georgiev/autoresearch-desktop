@@ -74,6 +74,9 @@ class Workbench:
   if op=="project.get":
    history=self.ws.message_page(p,b["limit"]) if "limit" in b else {"messages":self.ws.messages(p)}
    return {**history,"attachments":self.ws.attachments(p),"guidance":self.paper.instructions(p),"paper":self.paper.load(p),"formulas":self.paper.formulas(p),"graphs":self.paper.graphs(p)}
+  if op=="thesis.evidence.list":return self.thesis.evidence_list(p)
+  if op=="thesis.evidence.add":return self.thesis.evidence_add(p,b["attachment"],b["page"],b["body"])
+  if op=="thesis.evidence.remove":return self.thesis.evidence_remove(p,b["id"])
   if op=="thesis.status":return self.thesis.status(p)
   if op=="thesis.brief":return self.thesis.save_brief(p,b["brief"])
   if op=="thesis.scan":return self.thesis.scan(p,b["attachment"])

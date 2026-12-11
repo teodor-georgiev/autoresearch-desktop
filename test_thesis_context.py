@@ -52,6 +52,23 @@ class ThesisTests(unittest.TestCase):
   with patch("ide_agent.send",return_value=json.dumps(plan)) as send:
    r=self.app.call("ide.plan",{"project":self.p,"role":"Director","text":"Create methodology notes","context_id":packet["id"],"confirmed":True})
    self.assertIn(packet["body"],send.call_args.args[2]);self.assertEqual(r["state"],"proposed")
+ def test_evidence_matrix(self):
+  packet=self.packet();a=packet["sources"][0]["attachment"]
+  body={"quote":"Chronological holdout validation","method":"Temporal split","finding":"Evidence note","limitation":"Synthetic fixture","gap":"Other datasets"}
+  args={"project":self.p,"attachment":a,"page":1,"body":body}
+  first=self.app.call("thesis.evidence.add",args)
+  self.assertEqual(self.app.call("thesis.evidence.add",args),first)
+  reopened=Workbench(self.root/"ws",self.root/"engine")
+  rows=reopened.call("thesis.evidence.list",{"project":self.p})
+  self.assertEqual(len(rows),1);self.assertTrue(rows[0]["quote_verified"]);self.assertEqual(rows[0]["gap"],body["gap"])
+  self.assertEqual(reopened.call("thesis.evidence.list",{"project":self.q}),[])
+  for change in ({"project":self.q},{"page":2},{"body":dict(body,quote="Invented quotation")}):
+   with self.assertRaises(ValueError):reopened.call("thesis.evidence.add",dict(args,**change))
+  with self.assertRaises(ValueError):reopened.call("thesis.evidence.remove",{"project":self.q,"id":first["id"]})
+  with reopened.ws.db() as c:c.execute("UPDATE thesis_pages SET body='changed' WHERE project=?",(self.p,))
+  self.assertFalse(reopened.call("thesis.evidence.list",{"project":self.p})[0]["quote_verified"])
+  reopened.call("thesis.evidence.remove",{"project":self.p,"id":first["id"]})
+  self.assertEqual(reopened.call("thesis.evidence.list",{"project":self.p}),[])
  def test_browser_thesis(self):
   f=self.root/"thesis.pdf";make_pdf(f,1);a=self.app.ws.upload(self.p,f)
   with ReactServer(self.app) as srv:
@@ -71,6 +88,10 @@ class ThesisTests(unittest.TestCase):
       expect(page.get_by_text("1/1 pages indexed",exact=False)).to_be_visible(timeout=20000)
       page.get_by_role("textbox",name="Search thesis evidence").fill("holdout")
       page.get_by_role("button",name="Search indexed pages").click()
+      page.get_by_role("button",name="Add to evidence matrix").click()
+      page.get_by_role("textbox",name="Evidence finding").fill("Temporal validation note")
+      page.get_by_role("button",name="Save evidence",exact=True).click()
+      expect(page.get_by_text("Quotation matched indexed source")).to_be_visible()
       page.get_by_role("checkbox",name="thesis.pdf — page 1").check()
       page.get_by_role("button",name="Prepare model context (1 pages)").click()
       page.get_by_role("button",name="Attach context to chat and agents").click()
