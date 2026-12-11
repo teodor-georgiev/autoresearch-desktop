@@ -1,5 +1,5 @@
 """Local-only workbench API; reuse the existing workspace and research journal."""
-import base64, hmac, json, os, re, secrets, tempfile, threading
+import base64, hmac, json, os, re, secrets, tempfile, threading, time
 from pathlib import Path
 from workspace import Workspace
 from paper_store import PaperStore, FORMULAS
@@ -37,23 +37,26 @@ class Workbench:
   try:
    with self.lock:key=self.keys.get(name)
    self.ws.add_message(p,"user",text,name)
-   reply=[];size=0
+   reply=[];size=0;started=time.monotonic();first=None;completed=False
+   def timing():return (model,round((time.monotonic()-started)*1000),first,"stream")
    try:
     for chunk in stream(name,model,prompt,session_key=key,**({'effort':effort} if effort!='default' else {})):
+     if chunk and first is None:first=round((time.monotonic()-started)*1000)
      size+=len(chunk)
      if size>50000:raise ValueError("Response too large")
      reply.append(chunk);yield {"type":"delta","text":chunk}
     result="".join(reply)
     if not result.strip():raise ValueError("Empty provider response")
-    self.ws.add_message(p,"assistant",result,name)
+    self.ws.add_message(p,"assistant",result,name,timing=timing())
     with self.lock:self.states[name]="Response verified"
-    yield {"type":"done"}
+    completed=True;yield {"type":"done"}
    except GeneratorExit:
-    self.ws.add_message(p,"error","Stream disconnected; response incomplete",name);raise
+    if not completed:self.ws.add_message(p,"error","Stream disconnected; response incomplete",name,timing=timing())
+    raise
    except Exception as e:
     msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider ","Missing ")) else type(e).__name__
     with self.lock:self.states[name]="Request failed · "+msg
-    self.ws.add_message(p,"error",msg,name)
+    self.ws.add_message(p,"error",msg,name,timing=timing())
     yield {"type":"error","message":msg}
   finally:self.busy.release()
  def call(self,op,b):
@@ -98,6 +101,8 @@ class Workbench:
   if op=="ide.csv":return self.ide.profile_csv(p,b["id"],b.get("revision"))
   if op=="ide.pdf_page":return self.ide.page(p,b["attachment"],b["page"])
   if op=="ide.page_note":return self.ide.note_page(p,b["attachment"],b["page"],b["text"])
+  if op=="paper.citation_audit":return self.ide.audit_citations(p,b["body"],b["references"])
+  if op=="ide.citation.verify":return self.ide.verify_citation(p,b["id"],b.get("confirmed"))
   if op=="ide.citations":return self.ide.citations(p)
   if op=="ide.citation.add":return self.ide.add_citation(p,b)
   if op=="ide.doi":return self.ide.doi(p,b["doi"],b.get("confirmed"))
@@ -182,17 +187,20 @@ class Workbench:
    if b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
    name=b["provider"];text=b["text"];model=b["model"]
    if name not in PROFILES:raise ValueError("Unknown provider")
+   if not isinstance(model,str) or not 1<=len(model)<=256:raise ValueError("Invalid model ID")
    if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
    try:
     with self.lock:key=self.keys.get(name)
     self.ws.add_message(p,"user",text,name)
+    started=time.monotonic()
+    def timing():return (model,round((time.monotonic()-started)*1000),None,"single")
     try:reply=send(name,model,self.thesis.compose(p,text,b.get("context_id")),True,session_key=key,**({'effort':b['effort']} if b.get('effort','default')!='default' else {}))
     except Exception as e:
      msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider HTTP ","Provider network failure","Missing ")) else type(e).__name__
      with self.lock:self.states[name]="Request failed · "+msg
-     self.ws.add_message(p,"error",msg,name)
+     self.ws.add_message(p,"error",msg,name,timing=timing())
      return {"ok":False,"message":msg}
-    self.ws.add_message(p,"assistant",reply,name)
+    self.ws.add_message(p,"assistant",reply,name,timing=timing())
     with self.lock:self.states[name]="Response verified"
     return {"ok":True}
    finally:self.busy.release()
