@@ -6,10 +6,13 @@ from paper_store import PaperStore, FORMULAS
 from paper_export import latex_source, export_pdf, export_bundle, plot_png, equation_png
 from provider_chat import PROFILES, availability, send
 from console_data import read_snapshot
+from provider_stream import stream
+from task_control import TaskControl
 
 class Workbench:
  def __init__(self,workspace,repo):
   self.ws=Workspace(workspace);self.paper=PaperStore(self.ws);self.repo=Path(repo)
+  self.tasks=TaskControl(repo,workspace)
   self.token=secrets.token_urlsafe(32);self.keys={};self.states={};self.lock=threading.Lock();self.busy=threading.Lock()
  def authorized(self,host,origin,token,port):
   expected=f"127.0.0.1:{port}"
@@ -17,6 +20,34 @@ class Workbench:
  def providers(self):
   with self.lock:
    return [{"name":p,"model":v["model"],"paid":v["paid"],"environment":v["environment"],"state":self.states.get(p,"Key available · not tested" if p in self.keys or v["key_present"] else "Not connected")} for p,v in availability().items()]
+ def stream_chat(self,b):
+  if not isinstance(b,dict) or b.get("confirmed") is not True:raise PermissionError("Confirm provider request first")
+  p=b["project"];name=b["provider"];text=b["text"];model=b["model"]
+  from provider_chat import build_request
+  build_request(name,model,text)
+  if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
+  try:
+   with self.lock:key=self.keys.get(name)
+   self.ws.add_message(p,"user",text,name)
+   reply=[];size=0
+   try:
+    for chunk in stream(name,model,text,session_key=key):
+     size+=len(chunk)
+     if size>50000:raise ValueError("Response too large")
+     reply.append(chunk);yield {"type":"delta","text":chunk}
+    result="".join(reply)
+    if not result.strip():raise ValueError("Empty provider response")
+    self.ws.add_message(p,"assistant",result,name)
+    with self.lock:self.states[name]="Response verified"
+    yield {"type":"done"}
+   except GeneratorExit:
+    self.ws.add_message(p,"error","Stream disconnected; response incomplete",name);raise
+   except Exception as e:
+    msg=str(e) if isinstance(e,RuntimeError) and str(e).startswith(("Provider ","Missing ")) else type(e).__name__
+    with self.lock:self.states[name]="Request failed · "+msg
+    self.ws.add_message(p,"error",msg,name)
+    yield {"type":"error","message":msg}
+  finally:self.busy.release()
  def call(self,op,b):
   if not isinstance(b,dict):raise ValueError("Invalid request")
   p=b.get("project")
@@ -85,6 +116,9 @@ class Workbench:
     with self.lock:self.states[name]="Response verified"
     return {"ok":True}
    finally:self.busy.release()
+  if op=="tasks.list":return self.tasks.list()
+  if op=="tasks.start":return self.tasks.start(b["goal"],b["budget"],b.get("confirmed"))
+  if op=="tasks.stop_resident":return self.tasks.stop_resident(b.get("confirmed"))
   if op=="monitor":
    s=read_snapshot(self.repo)
    # Do not expose raw paths or unbounded internal trace data.

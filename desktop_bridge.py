@@ -5,6 +5,29 @@ from workbench_api import Workbench
 from workbench_server import LocalServer, Handler
 
 class ReactHandler(Handler):
+    def do_POST(self):
+        if self.path!="/stream":return super().do_POST()
+        if not self.server.app.authorized(self.headers.get("Host"),self.headers.get("Origin"),self.headers.get("X-Workspace-Token"),self.server.server_port):
+            self.result(403,{"error":"Request rejected"});return
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=200000 or self.headers.get("Content-Type","").split(";")[0]!="application/json":raise ValueError("Invalid request")
+            b=json.loads(self.rfile.read(n))
+            if not isinstance(b,dict) or b.get("confirmed") is not True:raise ValueError("Confirmation required")
+        except (ValueError,TypeError):
+            self.result(400,{"error":"Invalid or unconfirmed request"});return
+        self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.end_headers()
+        gen=self.server.app.stream_chat(b)
+        def emit(event):
+            self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode());self.wfile.flush()
+        try:
+            for event in gen:emit(event)
+        except (BrokenPipeError,ConnectionResetError):pass
+        except (ValueError,KeyError,PermissionError,TypeError):
+            try:emit({"type":"error","message":"Invalid or unavailable request"})
+            except OSError:pass
+        finally:gen.close()
+
     def do_GET(self):
         if not self.valid_host():
             self.result(403, {"error":"Host rejected"})

@@ -1,0 +1,36 @@
+appId: com.autoresearch.workbench
+productName: AutoResearch Workbench
+directories:
+  output: release
+files:
+  - electron.cjs
+  - package.json
+extraResources:
+  - from: .
+    to: backend
+    filter:
+      - desktop_bridge.py
+      - workbench_server.py
+      - workbench_api.py
+      - workspace.py
+      - console_data.py
+      - paper_store.py
+      - paper_export.py
+      - provider_chat.py
+      - provider_stream.py
+      - task_control.py
+      - native_batch.py
+      - requirements.txt
+      - web-react/**
+win:
+  target:
+    - nsis
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AutoResearch Workbench
+artifactName: AutoResearch-Workbench-${version}-Setup.${ext}

@@ -24,6 +24,7 @@ class ReactBrowser(unittest.TestCase):
        page.get_by_text("Synthetic note",exact=True).wait_for()
        page.locator(".context textarea").fill("Frozen holdout")
        page.locator(".context").get_by_role("button",name="Save",exact=True).click()
+       page.get_by_role("status").get_by_text("Saved / ready",exact=True).wait_for()
        page.locator("input[type=file]").set_input_files({"name":"fixture.csv","mimeType":"text/csv","buffer":b"x,y\n1,2\n"})
        page.get_by_text("fixture.csv",exact=True).wait_for()
        page.get_by_role("button",name="View",exact=True).click()
@@ -35,6 +36,7 @@ class ReactBrowser(unittest.TestCase):
        page.get_by_text("Key available · not tested",exact=False).first.wait_for()
        page.get_by_role("button",name="Chat",exact=True).click()
        page.get_by_role("textbox",name="Research message").fill("Synthetic request")
+       page.get_by_role("checkbox",name="Stream").uncheck()
        with patch("workbench_api.send",return_value="Mock reply") as mocked:
         page.get_by_role("button",name="Send ↑").click()
         page.get_by_role("button",name="Send message").click()

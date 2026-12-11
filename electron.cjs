@@ -9,7 +9,8 @@ app.on('window-all-closed',()=>app.quit());
 async function boot(){
  const workspace=process.env.AUTORESEARCH_WORKSPACE || path.join(process.env.LOCALAPPDATA || app.getPath('home'),'AutoResearch','workspace');
  const repo=process.env.AUTORESEARCH_REPO || path.join(app.getPath('home'),'AutoResearch');
- child=spawn(process.env.AUTORESEARCH_PYTHON || 'python',['-u',path.join(__dirname,'desktop_bridge.py'),'--repo',repo,'--workspace',workspace],{windowsHide:true,stdio:['ignore','pipe','pipe']});
+ const backend=app.isPackaged?path.join(process.resourcesPath,'backend'):__dirname;
+ child=spawn(process.env.AUTORESEARCH_PYTHON || 'python',['-u',path.join(backend,'desktop_bridge.py'),'--repo',repo,'--workspace',workspace],{windowsHide:true,stdio:['ignore','pipe','pipe']});
  const info=await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(new Error('Backend startup timed out')),15000);
   const fail=e=>{clearTimeout(timer);reject(e)};
@@ -35,7 +36,7 @@ async function boot(){
    if(ready)break;
    await new Promise(r=>setTimeout(r,200));
   }
-  if(!ready){console.error('Electron renderer not ready');app.exit(1);return;}
+  if(!ready){console.error('Electron renderer not ready');stop();app.exit(1);return;}
   console.log('Electron window, React renderer and authenticated Python API verified');
   app.quit();
  }
