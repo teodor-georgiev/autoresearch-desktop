@@ -2,7 +2,7 @@
 import base64, hmac, json, os, re, secrets, tempfile, threading, time
 from pathlib import Path
 from workspace import Workspace
-from paper_store import PaperStore, FORMULAS
+from paper_store import PaperStore, FORMULAS, parse_graph
 from paper_export import latex_source, export_pdf, export_bundle, plot_png, equation_png
 from provider_chat import PROFILES, availability, send
 from console_data import read_snapshot
@@ -233,6 +233,28 @@ class Workbench:
   if op=="formula.add":return {"id":self.paper.add_formula(p,b["name"],b["latex"])}
   if op=="graph.add":return {"id":self.paper.add_graph(p,b["name"],b["chart"],b["csv"])}
   if op=="library.remove":self.paper.remove(p,b["id"]);return {"removed":True}
+  if op=="library.draft_preview":
+   with self.ws.db() as c:self.ws.require(c,p)
+   kind=b["kind"]
+   if kind=="equation":data=equation_png(b["latex"])
+   elif kind=="figure":
+    name=b["name"]
+    if not isinstance(name,str) or not name.strip() or len(name)>200:raise ValueError("Enter a figure name (up to 200 characters)")
+    data=plot_png({"name":name,"chart":b["chart"],**parse_graph(b["chart"],b["csv"])})
+   else:raise ValueError("Unsupported preview kind")
+   return {"data":base64.b64encode(data).decode()}
+  if op=="attachment.image":
+   import io
+   from PIL import Image,ImageOps
+   name,raw=self.ws.download(p,b["id"])
+   if len(raw)>12*1024*1024 or Path(name).suffix.lower() not in (".png",".jpg",".jpeg",".webp"):raise ValueError("Preview supports PNG, JPEG or WebP up to 12 MiB")
+   try:
+    with Image.open(io.BytesIO(raw)) as im:
+     if im.format not in ("PNG","JPEG","WEBP") or im.width*im.height>16_000_000:raise ValueError("Unsupported image format or dimensions")
+     image=ImageOps.exif_transpose(im);image.thumbnail((1200,900));out=io.BytesIO()
+     image.convert("RGBA" if "A" in image.getbands() else "RGB").save(out,format="PNG")
+   except (OSError,Image.DecompressionBombError):raise ValueError("Unable to decode image") from None
+   return {"name":name,"data":base64.b64encode(out.getvalue()).decode()}
   if op=="library.preview":
    for x in self.paper.formulas(p):
     if x["id"]==b["id"]:return {"data":base64.b64encode(equation_png(x["latex"])).decode()}
