@@ -1,0 +1,19 @@
+# Trusted distribution and signed updater
+
+The published v0.1.0 is unsigned. SHA-256 integrity receipts protect against accidental corruption, not publisher impersonation. Do not equate ad-hoc macOS signatures with Developer ID notarization.
+
+## Release isolation
+
+An explicitly requested release uses the immutable `release/v<version>` tag, with a matching release-request.json. Native build and promotion workflows select the exact commit and release ref. Ordinary branch pushes cannot cancel these release candidates. The publisher creates the actual public `v<version>` release only after native verification and remote asset digest checks. Never move a released tag or overwrite its assets.
+
+## Credential-dependent steps (not provisioned)
+
+- Windows: obtain an authorized trusted Authenticode signing service or certificate. Configure Tauri's supported signCommand / signing identity in a protected release environment. Verify final installer and executable with Get-AuthenticodeSignature; require Status Valid and a pinned approved signer identity. A local self-signed certificate is not a trusted publisher signature.
+- macOS: enroll in Apple Developer Program, provision Developer ID Application and notarization credentials in a protected environment, use Tauri's Apple signing configuration. Require codesign --verify --deep --strict on the app, spctl --assess --type execute and xcrun stapler validate for notarized distribution. An unsigned/ad-hoc candidate remains labeled accordingly.
+- Updater: generate and securely escrow a dedicated Tauri updater signing key only with owner approval; install the public key in the native client, configure createUpdaterArtifacts and the signed update manifest. Keep private key out of source, logs and distributed packages. Verify version-bound signatures, reject invalid/older packages, preserve workspace and block installation during active research. Use isolated synthetic keys to exercise tampered/missing-signature rejection before any real rollout. Linux .deb installation remains package-manager controlled.
+- No production credentials are generated, requested, uploaded or rotated by this change. No paid enrollment or purchases. Existing checksum-only staging remains manual.
+
+References:
+https://v2.tauri.app/distribute/sign/windows/
+https://v2.tauri.app/distribute/sign/macos/
+https://v2.tauri.app/plugin/updater/

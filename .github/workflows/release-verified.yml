@@ -1,9 +1,7 @@
 name: Publish explicitly requested verified release
 on:
   push:
-    branches: [feature/tauri-webview2]
-    paths:
-      - release-request.json
+    tags: ['release/v*']
 permissions:
   contents: read
   actions: read
