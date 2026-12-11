@@ -10,7 +10,7 @@ def main():
  dst=pathlib.Path(os.environ["LOCALAPPDATA"])/"Programs"/"AutoResearch Desktop"
  dst.mkdir(parents=True,exist_ok=True)
  files={}
- for n in ("console.py","console_data.py","workspace.py","provider_chat.py","project_ui.py","paper_store.py","paper_export.py","paper_ui.py"):
+ for n in ("console.py","console_data.py","workspace.py","provider_chat.py","project_ui.py","paper_store.py","paper_export.py","paper_ui.py","ui_icons.py"):
   b=(src/n).read_bytes();tmp=dst/(n+".tmp");tmp.write_bytes(b);os.replace(tmp,dst/n);files[n]=hashlib.sha256(b).hexdigest()
  launcher=dst/"AutoResearch Desktop.cmd"
  launcher.write_text('@echo off\nstart "" "'+str(pythonw)+'" "'+str(dst/"console.py")+'" --repo "'+str(root)+'"\n',encoding="utf-8")

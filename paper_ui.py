@@ -2,6 +2,7 @@
 import base64,concurrent.futures as cf,tkinter as tk
 from tkinter import ttk,messagebox,filedialog,simpledialog
 from paper_store import PaperStore,FORMULAS
+from ui_icons import decorate_tabs,icon
 from paper_export import latex_source,export_bundle,export_pdf,plot_png,equation_png,atomic_output
 class PaperStudio:
  def __init__(self,parent,root,projects):
@@ -16,11 +17,14 @@ class PaperStudio:
   self.fields={}
   for key,label in (("title","Title"),("authors","Authors")):
    row=ttk.Frame(editor);row.pack(fill="x",pady=2);ttk.Label(row,text=label,width=10).pack(side="left");v=tk.StringVar();self.fields[key]=v;ttk.Entry(row,textvariable=v).pack(side="left",fill="x",expand=True);v.trace_add("write",self.changed)
-  self.editors=ttk.Notebook(editor);self.editors.pack(fill="both",expand=True,pady=4)
+  self.editors=ttk.Notebook(editor)
   for key,label in (("abstract","Abstract"),("body","Sections"),("references","References")):
-   panel=ttk.Frame(self.editors);self.editors.add(panel,text=label);t=self.text(panel,8);self.fields[key]=t;t.bind("<<Modified>>",self.modified)
+   panel=ttk.Frame(self.editors);self.editors.add(panel,text=label);t=self.text(panel,5);self.fields[key]=t;t.bind("<<Modified>>",self.modified)
   buttons=ttk.Frame(editor);buttons.pack(fill="x",pady=4)
-  for label,cmd in (("Save paper",self.save),("LaTeX source",self.source),("Export ZIP",lambda:self.export("zip")),("Export PDF",lambda:self.export("pdf"))):ttk.Button(buttons,text=label,command=cmd).pack(side="left",padx=(0,6))
+  self.button_icons=[]
+  for label,cmd,k in (("Save paper",self.save,"save"),("LaTeX source",self.source,"paper"),("Export ZIP",lambda:self.export("zip"),"export"),("Export PDF",lambda:self.export("pdf"),"export")):
+   im=icon(buttons,k);self.button_icons.append(im);ttk.Button(buttons,text=label,command=cmd,image=im,compound="left").pack(side="left",padx=(0,6))
+  self.editors.pack(fill="both",expand=True,pady=4)
   library=ttk.Frame(tabs,padding=8);tabs.add(library,text="Equations & graphs")
   left=ttk.Frame(library);left.pack(side="left",fill="y");right=ttk.Frame(library);right.pack(side="left",fill="both",expand=True,padx=10)
   self.list=tk.Listbox(left,width=27,height=8,bg="#151f2d",fg="#e9f1fb",exportselection=False);self.list.pack(fill="both",expand=True)
@@ -35,6 +39,7 @@ class PaperStudio:
   ttk.Button(row,text="Save instructions",command=self.save).pack(side="left")
   ttk.Button(row,text="Insert into project chat",command=self.insert_guidance).pack(side="left",padx=8)
   self.status=tk.StringVar(value="Select an existing project. Create projects in Projects & chat.");ttk.Label(f,textvariable=self.status,wraplength=780).pack(anchor="w",pady=(5,0))
+  decorate_tabs(tabs,{"Manuscript":"paper","Equations & graphs":"formula","Agent instructions":"bot"})
   self.refresh()
  def text(self,parent,height):
   t=tk.Text(parent,height=height,bg="#151f2d",fg="#e9f1fb",insertbackground="white",wrap="word",undo=True,font=("Segoe UI",10));sb=ttk.Scrollbar(parent,command=t.yview);t.configure(yscrollcommand=sb.set);sb.pack(side="right",fill="y");t.pack(fill="both",expand=True);return t

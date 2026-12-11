@@ -2,6 +2,14 @@
 
 A local Windows research workspace and optional monitoring client for the AutoResearch resident supervisor.
 
+## Screenshots
+
+Actual Windows application captures using a synthetic demonstration project.
+
+![Paper Studio](docs/screenshots/paper-studio.png)
+
+[Equation library](docs/screenshots/equation-library.png) · [Graph library](docs/screenshots/graph-library.png)
+
 ## Install
 
 Requires Python 3.12+ with Tk and psutil. From the project folder:
