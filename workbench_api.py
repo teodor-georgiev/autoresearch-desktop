@@ -16,6 +16,7 @@ from sandbox_runner import SandboxRunner
 from ide_agent import IDEAgent
 from thesis_context import ThesisContext
 from provider_chat import efforts
+import connections
 
 class Workbench:
  def __init__(self,workspace,repo):
@@ -96,6 +97,10 @@ class Workbench:
   if op=="thesis.search":return self.thesis.search(p,b["query"])
   if op=="thesis.packet":return self.thesis.packet(p,b.get("selection",[]),b.get("query",""))
   if op=="thesis.packet.get":return self.thesis.read_packet(p,b["id"])
+  if op=="connections.status":return connections.status()
+  if op=="connections.open":return connections.open_link(b["key"],b.get("confirmed"),b.get("doi"))
+  if op=="connections.login":return connections.launch_login(b["tool"],b.get("confirmed"))
+  if op=="connections.native":return connections.launch_native(self.ws,p,b["tool"],b.get("confirmed"))
   if op=="ide.plans":return self.ide_agent.list(p)
   if op=="ide.plan":
    if not self.busy.acquire(blocking=False):raise ValueError("A provider request is already active")
@@ -119,8 +124,8 @@ class Workbench:
   if op=="ide.bibliography":return self.ide.bibliography(p,b["style"])
   if op=="ide.arxiv":return self.ide.arxiv(p,b["identifier"],b.get("confirmed"))
   if op=="ide.repositories":return self.ide.repositories(p)
-  if op=="ide.github":return self.ide.github(p,b["repo"],b.get("confirmed"))
-  if op=="ide.github_file":return self.ide.github_file(p,b["repo"],b["commit"],b["path"],b.get("confirmed"))
+  if op=="ide.github":return self.ide.github(p,b["repo"],b.get("confirmed"),b.get("authenticated",False))
+  if op=="ide.github_file":return self.ide.github_file(p,b["repo"],b["commit"],b["path"],b.get("confirmed"),b.get("authenticated",False))
   if op=="sandbox.status":return self.sandbox.status()
   if op=="sandbox.list":return self.sandbox.list(p)
   if op=="sandbox.run":return self.sandbox.run(p,b["id"],b["revision"],b.get("confirmed"))

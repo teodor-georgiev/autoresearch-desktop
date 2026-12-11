@@ -51,6 +51,7 @@ extraResources:
       - paper_export.py
       - provider_chat.py
       - provider_stream.py
+      - connections.py
       - task_control.py
       - research_archive.py
       - research_live.py

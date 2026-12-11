@@ -2,6 +2,7 @@
 import base64,csv,hashlib,io,json,re,statistics,math,sys,subprocess,tempfile,time,urllib.request,urllib.parse,uuid
 from pathlib import Path
 from provider_chat import NoRedirect
+from connections import github_read
 from research_live import text
 
 KINDS={"code","manuscript","note","data","report"}
@@ -133,24 +134,30 @@ class ResearchIDE:
  def repositories(self,p):
   with self.ws.db() as c:
    self.ws.require(c,p);return [{"repo":r["repo"],"metadata":json.loads(r["metadata"]),"updated":r["updated"]} for r in c.execute("SELECT * FROM repository_links WHERE project=? ORDER BY updated DESC LIMIT 100",(p,))]
- def github(self,p,repo,confirmed):
+ def github(self,p,repo,confirmed,authenticated=False):
+  if type(authenticated) is not bool:raise ValueError('Invalid GitHub access mode')
   if confirmed is not True:raise PermissionError("Confirm public GitHub repository lookup")
   repo=text(repo,200).removeprefix("https://github.com/").rstrip("/")
   if not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+",repo) or any(x in (".","..") for x in repo.split("/")):raise ValueError("Enter owner/repository")
   with self.ws.db() as c:self.ws.require(c,p)
-  raw=json.loads(get_public("https://api.github.com/repos/"+repo,1024*1024,"application/vnd.github+json"))
-  if raw.get("private") or str(raw.get("full_name","")).lower()!=repo.lower():raise ValueError("Only matching public repositories supported")
+  raw=github_read("repos/"+repo,1024*1024) if authenticated else json.loads(get_public("https://api.github.com/repos/"+repo,1024*1024,"application/vnd.github+json"))
+  if (raw.get("private") and not authenticated) or str(raw.get("full_name","")).lower()!=repo.lower():raise ValueError("Repository identity or access mismatch")
   metadata={k:plain(raw.get(k),1000) for k in ("full_name","description","default_branch","html_url","pushed_at")}
-  metadata["license"]=plain((raw.get("license") or {}).get("spdx_id"))
+  metadata["license"]=plain((raw.get("license") or {}).get("spdx_id"));metadata["access"]="authenticated" if authenticated else "public";metadata["visibility"]="private" if raw.get("private") else "public"
   with self.ws.db() as c:c.execute("INSERT INTO repository_links VALUES(?,?,?,?) ON CONFLICT(project,repo) DO UPDATE SET metadata=excluded.metadata,updated=excluded.updated",(p,repo.lower(),json.dumps(metadata),time.time()))
   return metadata
- def github_file(self,p,repo,commit,path,confirmed):
+ def github_file(self,p,repo,commit,path,confirmed,authenticated=False):
+  if type(authenticated) is not bool:raise ValueError('Invalid GitHub access mode')
   if confirmed is not True:raise PermissionError("Confirm public source file import")
   if not isinstance(repo,str) or repo not in [r["repo"] for r in self.repositories(p)]:raise ValueError("Link repository first")
   if not isinstance(commit,str) or not re.fullmatch("[a-f0-9]{40}",commit):raise ValueError("Pin exact Git commit SHA")
   path=text(path,500)
   if any(not re.fullmatch(r"[a-zA-Z0-9_. -]+",x) or x in (".","..") for x in path.split("/")):raise ValueError("Invalid repository file path")
-  raw=json.loads(get_public("https://api.github.com/repos/"+repo+"/contents/"+urllib.parse.quote(path,safe="/")+"?ref="+commit,2*1024*1024,"application/vnd.github+json"))
+  entry=next(r for r in self.repositories(p) if r["repo"]==repo)
+  if authenticated and entry["metadata"].get("access")!="authenticated":raise ValueError("Link using authenticated access first")
+  if not authenticated and entry["metadata"].get("visibility")=="private":raise ValueError("Select authenticated access")
+  endpoint="repos/"+repo+"/contents/"+urllib.parse.quote(path,safe="/")+"?ref="+commit
+  raw=github_read(endpoint,2*1024*1024) if authenticated else json.loads(get_public("https://api.github.com/"+endpoint,2*1024*1024,"application/vnd.github+json"))
   if raw.get("type")!="file" or raw.get("encoding")!="base64" or raw.get("path")!=path:raise ValueError("Unsupported GitHub file")
   data=base64.b64decode(raw["content"])
   if len(data)>1024*1024:raise ValueError("Source file too large")
